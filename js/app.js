@@ -615,18 +615,21 @@
   }
 
   function viewAccess() {
+    var icons = {
+      empresa: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="10" width="20" height="30" rx="2"/><path d="M10 40h28M20 17h3m-3 7h3m-3 7h3m5-14h3m-3 7h3m-3 7h3M20 40v-6h8v6"/></svg>',
+      egresado: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19 24 10l18 9-18 9-18-9Z"/><path d="M14 23v8c0 2.5 4.5 5 10 5s10-2.5 10-5v-8"/><path d="M42 19v10"/></svg>',
+      admin: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 39 12v11c0 9-6 15-15 19-9-4-15-10-15-19V12l15-6Z"/><path d="m18 24 4 4 8-9"/></svg>',
+      direccion_calidad: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="10" width="24" height="30" rx="3"/><path d="M19 10V7h10v3M18 24l4 4 8-9M18 33h12"/></svg>'
+    };
     var cards = C.ROLES.map(function (item) {
       return '<button type="button" class="access-card" data-action="enter-role" data-role="' + item.id + '">' +
-        '<span class="access-icon" aria-hidden="true">' + esc(item.icon) + '</span>' +
-        '<span class="access-copy"><strong>' + esc(item.label) + '</strong><small>' + esc(item.description) + '</small></span>' +
-        '<span class="access-arrow" aria-hidden="true">→</span></button>';
+        '<span class="access-icon" aria-hidden="true">' + (icons[item.id] || '') + '</span>' +
+        '<span class="access-name">' + esc(item.label) + '</span></button>';
     }).join('');
     return '<section class="access-screen">' +
       '<header class="access-head"><img class="access-logo" src="./SEOANE-LOGO-JoseLuis.jpg" alt="" width="72" height="72">' +
-      '<div><p class="eyebrow">IESTP “Manuel Seoane Corrales”</p><h1>Accesos a la Bolsa de Trabajo</h1>' +
-      '<p>Elige un perfil para entrar. No se requiere usuario ni contraseña.</p></div></header>' +
-      '<div class="access-grid">' + cards + '</div>' +
-      '<p class="access-foot">Demo interactiva · La selección de rol sirve solo para explorar la interfaz TO-BE.</p></section>';
+      '<div><p class="eyebrow">IESTP “Manuel Seoane Corrales”</p><h1>Accesos a la Bolsa de Trabajo</h1></div></header>' +
+      '<div class="access-grid">' + cards + '</div></section>';
   }
 
   var VIEWS = {
