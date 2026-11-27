@@ -211,13 +211,15 @@
       return '<button type="button" class="role-card' + (item.id === role() ? ' active' : '') + '" data-action="switch-role" data-role="' + item.id + '">' +
         '<strong>' + esc(item.short) + '</strong><small>' + esc(item.label) + '</small><span aria-hidden="true">→</span></button>';
     }).join('');
-    var body = '<section class="hero card"><div><p class="eyebrow">Proceso TO-BE · Servicio de Empleabilidad</p>' +
-      '<h2>Del perfil único al primer empleo, sin pasos innecesarios.</h2><p>Empresas, egresados y Servicio de Empleabilidad comparten una sola bolsa: validación automática, ranking directo y seguimiento ocupacional.</p>' +
-      '<div class="hero-actions">' + button('Explorar vacantes', 'go', 'data-view="vacantes"', 'primary') +
-      button('Ver mapa del proceso', 'go', 'data-view="proceso"', 'ghost') + '</div></div>' +
-      '<div class="hero-panel"><p class="eyebrow">Carriles del proceso</p>' +
-      C.PROCESS_LANES.slice(0, 4).map(function (lane) { return '<div class="lane-line"><span>' + esc(lane.title) + '</span></div>'; }).join('') +
-      '<p class="hint">Supervisión por excepción: el Servicio solo revisa casos dudosos.</p></div></section>' +
+    var lanes = C.PROCESS_LANES.map(function (lane, index) {
+      return '<span class="lane-chip"><span aria-hidden="true">' + (index + 1) + '</span>' + esc(lane.title) + '</span>';
+    }).join('');
+    var body = '<section class="hero card"><div class="hero-copy">' +
+      '<p class="eyebrow">IESTP “Manuel Seoane Corrales” · Servicio de Empleabilidad</p>' +
+      '<h2>Del perfil único al primer empleo, sin pasos innecesarios.</h2>' +
+      '<p>Empresas, egresados y Servicio de Empleabilidad comparten una sola bolsa: validación automática, ranking directo y seguimiento ocupacional.</p>' +
+      '<div class="hero-actions">' + button('Explorar vacantes', 'go', 'data-view="vacantes"', 'primary') + '</div>' +
+      '</div><div class="lane-strip" aria-label="Carriles de la bolsa de trabajo">' + lanes + '</div></section>' +
       '<section class="stats">' + stats.map(function (item) {
         return '<div class="card stat"><strong>' + item.value + '</strong><span>' + esc(item.label) + '</span></div>';
       }).join('') + '</section>' +
@@ -602,25 +604,6 @@
     return page('Acceso y registro', 'Alta de empresa con validación de RUC y alta de egresado con consentimiento informado.', body);
   }
 
-  function viewProceso() {
-    var lanes = C.PROCESS_LANES.map(function (lane) {
-      return '<article class="card lane-card"><p class="eyebrow">' + esc(lane.title) + '</p><ul class="activity-list">' +
-        lane.activities.map(function (activity) {
-          return '<li><span class="activity-id">' + esc(activity.id) + '</span><div><strong>' + esc(activity.label) + '</strong><small>Módulo ' + esc(activity.module) + '</small></div></li>';
-        }).join('') + '</ul></article>';
-    }).join('');
-    var gates = C.GATES.map(function (gate) {
-      return '<article class="gate"><span aria-hidden="true">◇</span><strong>' + esc(gate.question) + '</strong><p>' + esc(gate.detail) + '</p></article>';
-    }).join('');
-    var body = '<section class="section"><div class="section-head"><h2>Cuatro carriles · ocho actividades</h2><span class="hint">AS-IS sin medición → TO-BE automatizado</span></div><div class="grid two">' + lanes + '</div></section>' +
-      '<section class="section"><div class="section-head"><h2>Compuertas de decisión</h2></div><div class="gate-grid">' + gates + '</div></section>' +
-      '<section class="card event-card"><div><p class="eyebrow">Evento de cierre</p><h2>C1 · Evento de cierre de EFSRT</h2><p>Registro de culminación con resultado → alta o actualización automática en la bolsa de trabajo.</p></div>' + button('Ir a EFSRT', 'go', 'data-view="efsrt"', 'primary') + '</section>' +
-      '<section class="section"><div class="section-head"><h2>Cinco principios del rediseño</h2></div><div class="grid two">' + C.PRINCIPLES.map(function (principle, index) {
-        return '<article class="card principle"><span class="principle-number">' + (index + 1) + '</span><div><h3>' + esc(principle.title) + '</h3><p>' + esc(principle.detail) + '</p></div></article>';
-      }).join('') + '</div></section>';
-    return page('Mapa del proceso TO-BE', 'Subproceso “Bolsa de trabajo” del Servicio de Empleabilidad del IESTP “Manuel Seoane Corrales”.', body);
-  }
-
   function viewNotificaciones() {
     var list = myNotifications().slice().sort(function (a, b) { return new Date(b.fecha) - new Date(a.fecha); });
     var body = list.length ? '<div class="list">' + list.map(function (item) {
@@ -648,7 +631,6 @@
     bitacora: viewBitacora,
     respaldos: viewRespaldos,
     acceso: viewAcceso,
-    proceso: viewProceso,
     notificaciones: viewNotificaciones
   };
 

@@ -24,10 +24,10 @@
   ];
 
   var TABS = {
-    empresa: ['inicio', 'vacantes', 'vacanteNueva', 'misVacantes', 'ranking', 'empresaPerfil', 'acceso', 'proceso', 'notificaciones'],
-    egresado: ['inicio', 'vacantes', 'postulaciones', 'perfil', 'encuestas', 'acceso', 'proceso', 'notificaciones'],
-    admin: ['inicio', 'validacion', 'vacantes', 'efsrt', 'encuestas', 'tablero', 'reportes', 'admin', 'bitacora', 'respaldos', 'acceso', 'proceso', 'notificaciones'],
-    direccion_calidad: ['inicio', 'tablero', 'reportes', 'proceso', 'notificaciones']
+    empresa: ['inicio', 'vacantes', 'vacanteNueva', 'misVacantes', 'ranking', 'empresaPerfil', 'acceso', 'notificaciones'],
+    egresado: ['inicio', 'vacantes', 'postulaciones', 'perfil', 'encuestas', 'acceso', 'notificaciones'],
+    admin: ['inicio', 'validacion', 'vacantes', 'efsrt', 'encuestas', 'tablero', 'reportes', 'admin', 'bitacora', 'respaldos', 'acceso', 'notificaciones'],
+    direccion_calidad: ['inicio', 'tablero', 'reportes', 'notificaciones']
   };
 
   var TAB_LABELS = {
@@ -48,7 +48,6 @@
     bitacora: 'Bitácora',
     respaldos: 'Respaldos',
     acceso: 'Acceso y registro',
-    proceso: 'Mapa TO-BE',
     notificaciones: 'Notificaciones'
   };
 
@@ -75,44 +74,11 @@
     { id: 'perfiles', title: 'Egresados con perfil actualizado', formula: '(Perfiles actualizados últimos 12 meses / Total de perfiles) * 100', asIs: 'No existe perfil único', target: '> 70%', period: 'Semestral', direction: 'min', threshold: 70, description: 'Perfiles únicos con actualización verificable en los últimos doce meses.' }
   ];
 
-  var PRINCIPLES = [
-    { title: 'Estandarización de la información', detail: 'Formularios estructurados para empresa, vacante, perfil único, EFSRT y encuestas.' },
-    { title: 'Automatización de tareas repetitivas', detail: 'Validación de RUC, publicación y notificación, matching y envío de candidatos, encuestas y exportación a Conecta.' },
-    { title: 'Integración EFSRT – bolsa de trabajo', detail: 'El cierre de EFSRT da de alta o actualiza automáticamente al estudiante o egresado.' },
-    { title: 'Trazabilidad', detail: 'Historial de cada postulación, envío, ranking, cierre EFSRT, encuesta y colocación.' },
-    { title: 'Protección de datos personales', detail: 'Consentimiento informado explícito conforme a la Ley N.º 29733 y acceso por roles.' }
-  ];
-
   var PROCESS_LANES = [
-    { id: 'empresa', title: '1. Empresa empleadora', activities: [
-      { id: 'A1', label: 'Registro de empresa y validación automática del RUC', module: 'M1' },
-      { id: 'A2', label: 'Publicación de vacante en formulario estructurado', module: 'M2' },
-      { id: 'A3', label: 'Recepción del ranking y evaluación de candidatos', module: 'M4' },
-      { id: 'A4', label: 'Registro del resultado: contratación o reapertura', module: 'M2' }
-    ] },
-    { id: 'sistema', title: '2. Sistema web de intermediación', activities: [
-      { id: 'A5', label: 'Validación automática, publicación y notificación a perfiles afines', module: 'M1/M2' },
-      { id: 'A6', label: 'Matching, ranking y envío directo de candidatos', module: 'M4' },
-      { id: 'A7', label: 'Cierre de EFSRT y alta o actualización automática en bolsa', module: 'M5' },
-      { id: 'A8', label: 'Encuesta, consolidado y exportación a Conecta MINEDU', module: 'M6/M7' }
-    ] },
-    { id: 'servicio', title: '3. Servicio de Empleabilidad', activities: [
-      { id: 'S1', label: 'Supervisión por excepción: revisar solo casos dudosos', module: 'M1/M2' },
-      { id: 'S2', label: 'Gestión de ponderaciones del algoritmo de matching', module: 'M4/M8' },
-      { id: 'S3', label: 'Monitoreo de indicadores y calidad del reporte', module: 'M7' }
-    ] },
-    { id: 'egresado', title: '4. Egresados y EFSRT', activities: [
-      { id: 'E1', label: 'Perfil único autoactualizable y consentimiento informado', module: 'M3' },
-      { id: 'E2', label: 'Postulación en línea con perfil único', module: 'M4' },
-      { id: 'E3', label: 'Respuesta a encuestas de seguimiento ocupacional', module: 'M6' }
-    ] }
-  ];
-
-  var GATES = [
-    { id: 'verificada', question: '¿Verificada?', detail: 'RUC y datos completos → publicación; si es dudosa → bandeja del Servicio.' },
-    { id: 'aprueba', question: '¿Aprueba?', detail: 'El Servicio aprueba o rechaza con observaciones; el rechazo cierra el flujo.' },
-    { id: 'match', question: '¿Hay match?', detail: 'Con candidatos compatibles se envía el ranking; sin match se amplía la difusión.' },
-    { id: 'contratado', question: '¿Fue contratado?', detail: 'Sí → cierre de vacante y colocación; no → reapertura de la vacante.' }
+    { id: 'empresa', title: 'Empresa empleadora' },
+    { id: 'sistema', title: 'Intermediación' },
+    { id: 'servicio', title: 'Servicio de Empleabilidad' },
+    { id: 'egresado', title: 'Egresados y EFSRT' }
   ];
 
   var AUDIT_ACTIONS = {
@@ -716,9 +682,7 @@
     WEIGHTS: WEIGHTS,
     DEFAULT_WEIGHTS: DEFAULT_WEIGHTS,
     INDICATORS: INDICATORS,
-    PRINCIPLES: PRINCIPLES,
     PROCESS_LANES: PROCESS_LANES,
-    GATES: GATES,
     AUDIT_ACTIONS: AUDIT_ACTIONS,
     VALIDATION_RULES: VALIDATION_RULES,
     CONSENT_VERSION: CONSENT_VERSION,
