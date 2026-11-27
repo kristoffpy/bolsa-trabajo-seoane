@@ -17,10 +17,10 @@
   ];
 
   var ROLES = [
-    { id: 'empresa', label: 'Empresa empleadora', short: 'Empresa', userId: 'usr-emp-1', view: 'misVacantes' },
-    { id: 'egresado', label: 'Egresado / estudiante', short: 'Egresado', userId: 'usr-egresado-1', view: 'vacantes' },
-    { id: 'admin', label: 'Servicio de Empleabilidad', short: 'Empleabilidad', userId: 'usr-admin', view: 'validacion' },
-    { id: 'direccion_calidad', label: 'Dirección General y Calidad', short: 'Dirección y Calidad', userId: 'usr-direccion', view: 'tablero' }
+    { id: 'empresa', label: 'Empresa empleadora', short: 'Empresa', icon: 'EM', userId: 'usr-emp-1', view: 'misVacantes', description: 'Registra tu empresa, publica vacantes y revisa el ranking de candidatos.' },
+    { id: 'egresado', label: 'Egresado / estudiante', short: 'Egresado', icon: 'EG', userId: 'usr-egresado-1', view: 'vacantes', description: 'Actualiza tu perfil único, postula en un clic y responde las encuestas.' },
+    { id: 'admin', label: 'Servicio de Empleabilidad', short: 'Empleabilidad', icon: 'SE', userId: 'usr-admin', view: 'validacion', description: 'Valida empresas, gestiona EFSRT, ponderaciones y reportes Conecta.' },
+    { id: 'direccion_calidad', label: 'Dirección / Calidad', short: 'Dirección y Calidad', icon: 'DC', userId: 'usr-direccion', view: 'tablero', description: 'Monitorea indicadores, calidad del reporte y resultados de colocación.' }
   ];
 
   var TABS = {

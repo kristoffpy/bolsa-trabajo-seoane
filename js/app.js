@@ -12,6 +12,7 @@
     state: null,
     role: 'egresado',
     view: 'inicio',
+    gate: true,
     filters: { programa: '', tipo: '', turno: '', q: '' },
     rankingVacancy: '',
     validationTab: 'empresas',
@@ -613,6 +614,21 @@
     return page('Notificaciones', 'Avisos automáticos generados por el sistema de intermediación.', body);
   }
 
+  function viewAccess() {
+    var cards = C.ROLES.map(function (item) {
+      return '<button type="button" class="access-card" data-action="enter-role" data-role="' + item.id + '">' +
+        '<span class="access-icon" aria-hidden="true">' + esc(item.icon) + '</span>' +
+        '<span class="access-copy"><strong>' + esc(item.label) + '</strong><small>' + esc(item.description) + '</small></span>' +
+        '<span class="access-arrow" aria-hidden="true">→</span></button>';
+    }).join('');
+    return '<section class="access-screen">' +
+      '<header class="access-head"><img class="access-logo" src="./SEOANE-LOGO-JoseLuis.jpg" alt="" width="72" height="72">' +
+      '<div><p class="eyebrow">IESTP “Manuel Seoane Corrales”</p><h1>Accesos a la Bolsa de Trabajo</h1>' +
+      '<p>Elige un perfil para entrar. No se requiere usuario ni contraseña.</p></div></header>' +
+      '<div class="access-grid">' + cards + '</div>' +
+      '<p class="access-foot">Demo interactiva · La selección de rol sirve solo para explorar la interfaz TO-BE.</p></section>';
+  }
+
   var VIEWS = {
     inicio: viewHome,
     vacantes: viewVacantes,
@@ -675,6 +691,7 @@
 
   function go(view) {
     if (allowedViews().indexOf(view) < 0) view = defaultView();
+    App.gate = false;
     if (location.hash === '#/' + view) {
       render();
       return;
@@ -687,14 +704,6 @@
     return allowedViews().indexOf(raw) >= 0 ? raw : defaultView();
   }
 
-  function syncRoleSelect() {
-    var select = document.getElementById('role-select');
-    if (!select) return;
-    select.innerHTML = C.ROLES.map(function (item) {
-      return '<option value="' + item.id + '"' + selected(item.id, role()) + '>' + esc(item.short) + '</option>';
-    }).join('');
-  }
-
   function renderTabs() {
     var tabs = document.getElementById('tabs');
     if (!tabs) return;
@@ -705,15 +714,26 @@
 
   function render() {
     App.state = Store.state;
+    var container = document.getElementById('view');
+    var badgeEl = document.getElementById('notification-count');
+    if (document.body && document.body.classList) document.body.classList.toggle('gate-active', App.gate);
+    if (App.gate) {
+      App.view = 'accesos';
+      var tabsGate = document.getElementById('tabs');
+      if (tabsGate) tabsGate.innerHTML = '';
+      container.innerHTML = viewAccess();
+      if (badgeEl) badgeEl.hidden = true;
+      return;
+    }
     App.view = viewFromHash();
     renderTabs();
-    var container = document.getElementById('view');
     var renderer = VIEWS[App.view] || VIEWS.inicio;
     container.innerHTML = renderer();
     var count = myNotifications().filter(function (item) { return !item.leida; }).length;
-    var badgeEl = document.getElementById('notification-count');
-    badgeEl.textContent = count;
-    badgeEl.hidden = count === 0;
+    if (badgeEl) {
+      badgeEl.textContent = count;
+      badgeEl.hidden = count === 0;
+    }
   }
 
   function toast(message, tone) {
@@ -747,16 +767,24 @@
     return matches.length;
   }
 
-  function switchRole(roleId) {
+  function switchRole(roleId, fromGate) {
     if (!C.TABS[roleId]) return;
     Store.setRole(roleId);
-    Store.log(AUDIT.ROLE_SWITCH, 'Cambio de perfil demo a ' + Store.roleConfig(roleId).label);
+    Store.log(AUDIT.ROLE_SWITCH, (fromGate ? 'Acceso demo como ' : 'Cambio de perfil demo a ') + Store.roleConfig(roleId).label);
     Store.save();
-    syncRoleSelect();
+    App.gate = false;
     App.view = defaultView();
-    go(App.view);
+    location.hash = '#/' + App.view;
     render();
-    toast('Ahora estás viendo el sistema como ' + Store.roleConfig(roleId).short.toLowerCase() + '.');
+    toast((fromGate ? 'Ingresaste como ' : 'Ahora estás viendo el sistema como ') + Store.roleConfig(roleId).short.toLowerCase() + '.');
+  }
+
+  function showAccess() {
+    App.gate = true;
+    App.view = 'accesos';
+    location.hash = '#/accesos';
+    render();
+    if (global.scrollTo) global.scrollTo(0, 0);
   }
 
   function publishVacancy(form) {
@@ -1239,7 +1267,6 @@
     App.auditFilter = '';
     Store.log(AUDIT.RESET, 'Datos demo restaurados');
     Store.save();
-    syncRoleSelect();
     go(defaultView());
     render();
     toast('Datos demo restaurados.');
@@ -1276,6 +1303,8 @@
     var id = element.dataset.id;
     if (action === 'go') return go(element.dataset.view);
     if (action === 'go-notifications') return go('notificaciones');
+    if (action === 'show-access') return showAccess();
+    if (action === 'enter-role') return switchRole(element.dataset.role, true);
     if (action === 'switch-role') return switchRole(element.dataset.role);
     if (action === 'reset-demo') return resetDemo();
     if (action === 'wizard-next') {
@@ -1324,7 +1353,6 @@
 
   function handleChange(event) {
     var element = event.target;
-    if (element.id === 'role-select') return switchRole(element.value);
     var action = element.dataset.action;
     if (action === 'change-ranking') {
       App.rankingVacancy = element.value;
@@ -1349,8 +1377,9 @@
   function init() {
     App.state = Store.init();
     App.role = role();
-    if (!location.hash || location.hash === '#/') location.hash = '#/' + defaultView();
-    syncRoleSelect();
+    App.gate = true;
+    App.view = 'accesos';
+    if (location.hash !== '#/accesos') location.hash = '#/accesos';
     document.addEventListener('click', handleClick);
     document.addEventListener('submit', handleSubmit);
     document.addEventListener('change', handleChange);
@@ -1361,6 +1390,7 @@
 
   App.render = render;
   App.go = go;
+  App.showAccess = showAccess;
   NS.App = App;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
