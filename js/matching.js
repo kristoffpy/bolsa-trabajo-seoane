@@ -3,8 +3,7 @@
 
   var NS = global.BolsaTOBE || (global.BolsaTOBE = {});
   var C = NS.constants || {};
-  var WEIGHT_CONFIG = C.WEIGHTS || {};
-  var DEFAULT_WEIGHTS = Object.assign({ programa: 40, competencias: 30, experiencia: 15, ubicacion: 10, turno: 5 }, C.DEFAULT_WEIGHTS || {});
+  var WEIGHTS = Object.assign({ programa: 40, competencias: 30, experiencia: 15, ubicacion: 10, turno: 5 }, C.MATCH_WEIGHTS || {});
   var FACTORS = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
   var PREFIXES = ['10', '15', '16', '17', '20'];
   var LIMA_DISTRICTS = [
@@ -21,19 +20,14 @@
       .trim();
   }
 
-  function sanitizeWeights(weights) {
-    var source = weights || {};
+  function checkedWeights(weights) {
+    var source = weights || WEIGHTS;
     var result = {};
-    Object.keys(DEFAULT_WEIGHTS).forEach(function (key) {
+    Object.keys(WEIGHTS).forEach(function (key) {
       var value = Number(source[key]);
-      var max = WEIGHT_CONFIG[key] ? WEIGHT_CONFIG[key].max : DEFAULT_WEIGHTS[key];
-      result[key] = Number.isFinite(value) ? Math.max(0, Math.min(max, Math.round(value))) : DEFAULT_WEIGHTS[key];
+      result[key] = Number.isFinite(value) ? Math.max(0, Math.round(value)) : WEIGHTS[key];
     });
     return result;
-  }
-
-  function weightsTotal(weights) {
-    return Object.keys(sanitizeWeights(weights)).reduce(function (sum, key) { return sum + sanitizeWeights(weights)[key]; }, 0);
   }
 
   function checkDigit(base) {
@@ -55,15 +49,10 @@
     return checkDigit(clean.slice(0, 10)) === Number(clean[10]);
   }
 
-  function generateRuc(base) {
-    var clean = String(base || '').replace(/\D/g, '');
-    return clean + String(checkDigit(clean));
-  }
-
   function validateRuc(ruc, formData) {
     var clean = String(ruc === null || ruc === undefined ? '' : ruc).replace(/[\s-]/g, '');
     var data = formData || {};
-    var rules = C.VALIDATION_RULES || { suspiciousRucPrefixes: ['16', '17'] };
+    var rules = C.VALIDATION_RULES || {};
     var reasons = [];
 
     if (!/^\d{11}$/.test(clean)) {
@@ -74,7 +63,7 @@
       reasons.push('El dígito verificador del RUC no es válido (módulo 11).');
     }
 
-    if (rules.suspiciousRucPrefixes.indexOf(clean.slice(0, 2)) >= 0) {
+    if ((rules.suspiciousRucPrefixes || []).indexOf(clean.slice(0, 2)) >= 0) {
       reasons.push('Prefijo observado: requiere revisión documentaria del Servicio de Empleabilidad.');
     }
 
@@ -97,11 +86,10 @@
   }
 
   function hasRubroRelationship(profile, vacancy) {
-    var programs = C.PROGRAMS || [];
-    var program = programs.find(function (p) { return p.id === vacancy.programa; });
+    var program = (C.PROGRAMS || []).find(function (p) { return p.id === vacancy.programa; });
     var terms = []
       .concat(program ? program.keywords || [] : [])
-      .concat([program ? program.rubro : '', vacancy.rubro || '', vacancy.cargo || '', vacancy.tipo || ''])
+      .concat([program ? program.rubro : '', vacancy.cargo || '', vacancy.tipo || ''])
       .map(normalize)
       .filter(function (term) { return term.length > 3; });
     var items = []
@@ -125,8 +113,7 @@
   function calculateMatch(profile, vacancy, rawWeights) {
     var person = profile || {};
     var offer = vacancy || {};
-    var weights = sanitizeWeights(rawWeights);
-    var programs = C.PROGRAMS || [];
+    var weights = checkedWeights(rawWeights);
     var detail = [];
     var labels = {
       programa: 'Coincidencia del programa de estudios',
@@ -156,9 +143,7 @@
       label: labels.competencias,
       value: Math.round(weights.competencias * competencyRatio),
       max: weights.competencias,
-      reason: required.length
-        ? matched.length + ' de ' + required.length + ' competencias requeridas.'
-        : 'Sin competencias requeridas declaradas.'
+      reason: required.length ? matched.length + ' de ' + required.length + ' competencias requeridas.' : 'Sin competencias requeridas declaradas.'
     });
 
     var hasRelatedExperience = hasRubroRelationship(person, offer);
@@ -169,9 +154,7 @@
       label: labels.experiencia,
       value: Math.round(weights.experiencia * experienceRatio),
       max: weights.experiencia,
-      reason: hasRelatedExperience
-        ? 'Experiencia o EFSRT vinculada al rubro.'
-        : (anyExperience ? 'Experiencia general, sin vínculo directo al rubro.' : 'Sin experiencia registrada.')
+      reason: hasRelatedExperience ? 'Experiencia o EFSRT vinculada al rubro.' : (anyExperience ? 'Experiencia general, sin vínculo directo al rubro.' : 'Sin experiencia registrada.')
     });
 
     var locationRatio = nearLocation(person.distrito, offer.distrito);
@@ -180,9 +163,7 @@
       label: labels.ubicacion,
       value: Math.round(weights.ubicacion * locationRatio),
       max: weights.ubicacion,
-      reason: locationRatio === 1
-        ? 'Mismo distrito.'
-        : (locationRatio === 0.7 ? 'Distrito cercano en Lima Metropolitana.' : 'Ubicación distante o sin dato.')
+      reason: locationRatio === 1 ? 'Mismo distrito.' : (locationRatio === 0.7 ? 'Distrito cercano en Lima Metropolitana.' : 'Ubicación distante o sin dato.')
     });
 
     var availability = (person.disponibilidad || []).map(normalize);
@@ -203,24 +184,18 @@
     return {
       eligible: programMatch,
       score: programMatch ? score : 0,
-      rawScore: rawScore,
-      maxScore: totalMax || 100,
-      weights: weights,
       detail: detail,
       matchedCompetencies: matched,
-      programName: (programs.find(function (p) { return p.id === offer.programa; }) || {}).name || ''
+      programName: ((C.PROGRAMS || []).find(function (p) { return p.id === offer.programa; }) || {}).name || ''
     };
   }
 
   function rankProfiles(vacancy, profiles, weights) {
-    var list = profiles || [];
-    return list
+    return (profiles || [])
       .filter(function (profile) {
         return profile.activoEnBolsa !== false && profile.consentimiento && profile.consentimiento.aceptado;
       })
-      .map(function (profile) {
-        return { profile: profile, match: calculateMatch(profile, vacancy, weights) };
-      })
+      .map(function (profile) { return { profile: profile, match: calculateMatch(profile, vacancy, weights) }; })
       .filter(function (item) { return item.match.eligible; })
       .sort(function (a, b) {
         return b.match.score - a.match.score || String(a.profile.nombres).localeCompare(String(b.profile.nombres));
@@ -229,15 +204,10 @@
 
   NS.Matching = {
     normalize: normalize,
-    sanitizeWeights: sanitizeWeights,
-    weightsTotal: weightsTotal,
-    checkDigit: checkDigit,
     isValidRuc: isValidRuc,
-    generateRuc: generateRuc,
     validateRuc: validateRuc,
     calculateMatch: calculateMatch,
     rankProfiles: rankProfiles,
-    nearLocation: nearLocation,
-    DEFAULT_WEIGHTS: DEFAULT_WEIGHTS
+    WEIGHTS: WEIGHTS
   };
 })(window);
