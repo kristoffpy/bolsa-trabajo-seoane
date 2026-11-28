@@ -1,4 +1,4 @@
-# Bolsa de Trabajo TO-BE — IESTP “Manuel Seoane Corrales”
+# Bolsa de Trabajo — IESTP “Manuel Seoane Corrales”
 
 Aplicación web 100 % estática del proceso TO-BE definido para la Bolsa de Trabajo. No usa backend, Node.js, dependencias, módulos ES, `fetch` ni servicios externos; funciona abriendo `index.html` o desplegando la carpeta en Vercel / GitHub Pages.
 
