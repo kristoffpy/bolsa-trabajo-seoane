@@ -11,6 +11,7 @@
     gate: true,
     view: 'accesos',
     role: '',
+    loginRole: null,
     rankingVacancy: null,
     validation: null
   };
@@ -237,34 +238,50 @@
     return Store.state.surveys.find(function (survey) { return survey.profileId === profile.id && survey.estado === 'pendiente'; }) || null;
   }
 
-  function viewAccess() {
+  function viewProfiles() {
+    var icons = {
+      empresa: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="10" width="20" height="30" rx="2"/><path d="M10 40h28M20 17h3m-3 7h3m-3 7h3m5-14h3m-3 7h3m-3 7h3M20 40v-6h8v6"/></svg>',
+      estudiante: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19 24 10l18 9-18 9-18-9Z"/><path d="M14 23v8c0 2.5 4.5 5 10 5s10-2.5 10-5v-8"/><path d="M42 19v10"/></svg>',
+      servicio: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 39 12v11c0 9-6 15-15 19-9-4-15-10-15-19V12l15-6Z"/><path d="m18 24 4 4 8-9"/></svg>'
+    };
+    var cards = C.ROLES.map(function (role) {
+      return '<button type="button" class="access-card" data-action="enter-role" data-role="' + esc(role.id) + '">' +
+        '<span class="access-icon" aria-hidden="true">' + (icons[role.id] || '') + '</span>' +
+        '<span class="access-name">' + esc(role.label) + '</span></button>';
+    }).join('');
+    return '<section class="access-screen">' +
+      '<header class="access-head"><img class="access-logo" src="./SEOANE-LOGO-JoseLuis.jpg" alt="" width="76" height="76">' +
+      '<h1>Accesos a la Bolsa de Trabajo</h1></header>' +
+      '<div class="access-grid">' + cards + '</div></section>';
+  }
+
+  function viewLogin(roleId) {
+    var config = Store.roleConfig(roleId);
+    var credential = (C.CREDENTIALS || []).find(function (item) { return item.role === roleId; }) || {};
+    var hint = credential.user
+      ? '<div class="login-hint"><p><strong>Credenciales de prueba</strong><span>Usuario: ' + esc(credential.user) +
+        ' · Contraseña: ' + esc(credential.password) + '</span></p>' +
+        '<button type="button" class="soft-button small" data-action="fill-login" data-user="' + esc(credential.user) +
+        '" data-password="' + esc(credential.password) + '">Autocompletar</button></div>'
+      : '';
     var form = '<form class="form login-form" data-form="login">' +
+      '<input type="hidden" name="role" value="' + esc(roleId) + '">' +
       '<div class="form-grid">' +
       field('Correo o usuario', textInput('usuario', '', 'text', 'autocomplete="username" placeholder="usuario@seoane.pe" required'), true) +
       field('Contraseña', textInput('password', '', 'password', 'autocomplete="current-password" placeholder="Contraseña" required'), true) +
       '</div>' +
-      '<div class="form-actions"><button type="submit" class="primary-button">Iniciar sesión</button></div>' +
+      '<div class="form-actions"><button type="submit" class="primary-button">Iniciar sesión</button>' +
+      '<button type="button" class="back-button" data-action="cancel-login">Volver a los perfiles</button></div>' +
       '</form>';
-    var credentials = (C.CREDENTIALS || []).map(function (credential) {
-      return '<article class="credential">' +
-        '<div class="credential-head"><strong>' + esc(credential.label) + '</strong>' +
-        '<span class="status muted">Perfil de prueba</span></div>' +
-        '<dl class="credential-data">' +
-        '<div><dt>Usuario / correo</dt><dd>' + esc(credential.user) + '</dd></div>' +
-        '<div><dt>Contraseña</dt><dd>' + esc(credential.password) + '</dd></div>' +
-        '</dl>' +
-        '<button type="button" class="soft-button small" data-action="fill-login" data-user="' + esc(credential.user) + '" data-password="' + esc(credential.password) + '">Autocompletar</button>' +
-        '</article>';
-    }).join('');
-    return '<section class="access-screen">' +
-      '<header class="access-head"><img class="access-logo" src="./SEOANE-LOGO-JoseLuis.jpg" alt="" width="76" height="76">' +
-      '<h1>Iniciar sesión</h1><p class="lead">Ingrese a la Bolsa de Trabajo según su perfil.</p></header>' +
-      '<div class="login-layout">' +
-      '<section class="section login-panel"><header class="section-head"><h2>Ingreso al sistema</h2></header>' + form + '</section>' +
-      '<section class="section credentials-panel"><header class="section-head"><h2>Credenciales de prueba</h2>' +
-      '<p>Use una de estas cuentas o pulse “Autocompletar”.</p></header>' +
-      '<div class="credentials">' + credentials + '</div></section>' +
-      '</div></section>';
+    return '<section class="access-screen login-screen">' +
+      '<div class="login-card section"><header class="section-head">' +
+      '<span class="login-role">' + esc(config.label) + '</span>' +
+      '<h1>Iniciar sesión</h1><p>Ingrese sus credenciales para acceder a este perfil.</p></header>' +
+      form + hint + '</div></section>';
+  }
+
+  function viewAccess() {
+    return App.loginRole && C.TABS[App.loginRole] ? viewLogin(App.loginRole) : viewProfiles();
   }
 
   function viewRegistro() {
@@ -586,8 +603,20 @@
 
   function showAccess() {
     App.gate = true;
+    App.loginRole = null;
     App.view = 'accesos';
     global.location.hash = '#/accesos';
+    render();
+  }
+
+  function chooseRole(roleId) {
+    if (!C.TABS[roleId]) return;
+    App.loginRole = roleId;
+    render();
+  }
+
+  function cancelLogin() {
+    App.loginRole = null;
     render();
   }
 
@@ -601,16 +630,19 @@
   }
 
   function login(form) {
+    var role = App.loginRole || formValue(form, 'role');
+    if (!C.TABS[role]) return;
     var usuario = formValue(form, 'usuario').trim().toLowerCase();
     var password = formValue(form, 'password');
     var credential = (C.CREDENTIALS || []).find(function (item) {
-      return item.user.toLowerCase() === usuario && item.password === password;
+      return item.role === role && item.user.toLowerCase() === usuario && item.password === password;
     });
     if (!credential) {
-      toast('Credenciales inválidas. Verifique el usuario y la contraseña.', 'danger');
+      toast('Credenciales inválidas para el perfil seleccionado.', 'danger');
       return;
     }
-    switchRole(credential.role);
+    App.loginRole = null;
+    switchRole(role);
   }
 
   function fillLogin(user, password) {
@@ -915,7 +947,8 @@
     if (action === 'go') go(target.dataset.view);
     else if (action === 'show-access') showAccess();
     else if (action === 'fill-login') fillLogin(target.dataset.user, target.dataset.password);
-    else if (action === 'enter-role') switchRole(target.dataset.role);
+    else if (action === 'enter-role') chooseRole(target.dataset.role);
+    else if (action === 'cancel-login') cancelLogin();
     else if (action === 'select-ranking') {
       App.rankingVacancy = target.value;
       render();

@@ -672,74 +672,76 @@ tbody tr:last-child td {
   line-height: 1.3;
 }
 
-.login-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 18px;
-  align-items: start;
+.login-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 40px;
 }
 
-.login-panel,
-.credentials-panel {
+.login-card {
+  width: 100%;
+  max-width: 520px;
   margin-bottom: 0;
 }
 
-.credentials {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.login-card .section-head h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
 }
 
-.credential {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+.login-role {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
   background: var(--soft);
+  color: var(--teal);
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
-.credential-head {
+.login-hint {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: var(--soft);
 }
 
-.credential-head strong {
-  color: var(--navy);
-}
-
-.credential-data {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-}
-
-.credential-data div {
+.login-hint p {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.credential-data dt {
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
   color: var(--muted);
   font-size: 0.82rem;
-  font-weight: 700;
 }
 
-.credential-data dd {
-  margin: 0;
-  color: var(--text);
-  font-family: Consolas, "Courier New", monospace;
+.login-hint strong {
+  color: var(--navy);
+  font-size: 0.85rem;
+}
+
+.back-button {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--navy);
   font-size: 0.88rem;
+  font-weight: 800;
 }
 
-.credential .soft-button {
-  align-self: flex-start;
+.back-button:hover {
+  border-color: var(--teal);
+  color: var(--teal);
 }
 
 .toast-region {
@@ -820,10 +822,6 @@ tbody tr:last-child td {
 
   .access-screen {
     margin: 28px auto 48px;
-  }
-
-  .login-layout {
-    grid-template-columns: 1fr;
   }
 
   .access-head {

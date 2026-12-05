@@ -5,8 +5,9 @@ Aplicación web 100 % estática del proceso TO-BE definido para la Bolsa de Trab
 ## Inicio
 
 1. Abre `index.html` en un navegador moderno.
-2. En la pantalla **Iniciar sesión**, usa una de las cuentas de prueba mostradas o pulsa **Autocompletar**.
-3. Usa **Cerrar sesión** en la barra superior para volver al inicio de sesión.
+2. En la pantalla inicial elige uno de los tres perfiles: **Empresa empleadora**, **Estudiante / Egresado** o **Servicio de Empleabilidad**.
+3. Ingresa las credenciales del perfil elegido (o pulsa **Autocompletar** en el formulario) para entrar a su vista.
+4. Usa **Cerrar sesión** en la barra superior para volver a la pantalla de perfiles.
 
 Credenciales de prueba:
 
