@@ -13,6 +13,8 @@
     role: '',
     loginRole: null,
     rankingVacancy: null,
+    panelTab: 'postulaciones',
+    selectedApplication: null,
     validation: null
   };
 
@@ -79,6 +81,7 @@
       seleccionado: 'Seleccionado',
       enviada: 'Enviada',
       postulada: 'Postulada',
+      revisada: 'En revisión',
       leida: 'Leída',
       compatibles: 'Con candidatos compatibles'
     };
@@ -95,6 +98,7 @@
       seleccionado: 'ok',
       enviada: 'muted',
       postulada: 'ok',
+      revisada: 'warn',
       leida: 'muted',
       compatibles: 'ok'
     };
@@ -313,55 +317,120 @@
     return page('Registrar vacante', '', body);
   }
 
+  function compatibilityLevel(score) {
+    var value = Number(score) || 0;
+    if (value >= 80) return 'Alta';
+    if (value >= 60) return 'Media';
+    return 'Baja';
+  }
+
+  function applicationDetail(app) {
+    var profile = findProfile(app.profileId) || {};
+    var vacancy = findVacancy(app.vacancyId) || {};
+    var score = Math.max(0, Math.min(100, Number(app.score) || 0));
+    var program = ((C.PROGRAMS || []).find(function (item) { return item.id === profile.programa; }) || {}).name || profile.programa || 'No registrado';
+    var disponibilidad = (profile.disponibilidad || []).join(', ') || 'No registrada';
+    var competencias = (profile.competencias || []).join(', ') || 'No registradas';
+    var experiencia = (profile.experiencia || []).map(function (item) {
+      return item.cargo + (item.empresa ? ' en ' + item.empresa : '');
+    }).concat((profile.efsrt || []).map(function (item) {
+      return 'EFSRT: ' + (item.cargo || 'Prácticas') + (item.empresa ? ' en ' + item.empresa : '');
+    }));
+    var scoreRows = (app.scoreDetail || []).map(function (item) {
+      var max = Number(item.max) || 0;
+      var value = Number(item.value) || 0;
+      return '<div class="score-detail-row"><div class="score-detail-text"><strong>' + esc(item.label) + '</strong><span>' + esc(item.reason) + '</span></div><span class="score-detail-value">' + value + '/' + max + '</span></div>';
+    }).join('');
+    var actions;
+    if (app.estado === 'contratado') {
+      actions = '<div class="detail-actions">' + statusBadge('contratado') + '<span class="muted">Se notificó al postulante su selección.</span></div>';
+    } else if (app.estado === 'no_seleccionado') {
+      actions = '<div class="detail-actions">' + statusBadge('no_seleccionado') + '<span class="muted">Se notificó al postulante el resultado del proceso.</span></div>';
+    } else {
+      actions = '<div class="detail-actions">' +
+        '<button type="button" class="primary-button" data-action="decide" data-id="' + esc(app.id) + '" data-decision="contratar">Contratar</button>' +
+        '<button type="button" class="danger-button" data-action="decide" data-id="' + esc(app.id) + '" data-decision="no_contratar">Rechazar</button></div>';
+    }
+    return '<section class="section application-detail">' +
+      '<div class="detail-head"><div><h3>' + esc(app.profileNombre) + '</h3>' +
+      '<p class="muted">' + esc(vacancy.cargo || 'Vacante') + ' · Postulación del ' + esc(Store.formatDate(app.fecha)) + '</p></div>' +
+      '<div class="compatibility"><strong>' + score + '%</strong><span>Compatibilidad ' + compatibilityLevel(score).toLowerCase() + '</span></div></div>' +
+      '<div class="detail-grid">' +
+      '<div class="detail-item"><span>Correo</span><strong>' + esc(profile.email || '—') + '</strong></div>' +
+      '<div class="detail-item"><span>Teléfono</span><strong>' + esc(profile.telefono || '—') + '</strong></div>' +
+      '<div class="detail-item"><span>DNI</span><strong>' + esc(profile.dni || '—') + '</strong></div>' +
+      '<div class="detail-item"><span>Distrito</span><strong>' + esc(profile.distrito || '—') + '</strong></div>' +
+      '<div class="detail-item"><span>Programa</span><strong>' + esc(program) + '</strong></div>' +
+      '<div class="detail-item"><span>Año de egreso</span><strong>' + esc(profile.anioEgreso || '—') + '</strong></div>' +
+      '<div class="detail-item"><span>Situación laboral</span><strong>' + esc(profile.situacionLaboral || '—') + '</strong></div>' +
+      '<div class="detail-item"><span>Disponibilidad</span><strong>' + esc(disponibilidad) + '</strong></div>' +
+      '</div>' +
+      '<div class="detail-block"><h4>Competencias</h4><p class="muted">' + esc(competencias) + '</p></div>' +
+      '<div class="detail-block"><h4>Experiencia y EFSRT</h4><p class="muted">' + esc(experiencia.length ? experiencia.join(' · ') : 'Sin experiencia registrada') + '</p></div>' +
+      (scoreRows ? '<div class="detail-block"><h4>Compatibilidad con el puesto</h4><div class="score-detail">' + scoreRows + '</div></div>' : '') +
+      actions + '</section>';
+  }
+
+  function panelPostulaciones(company) {
+    var applications = Store.state.applications.filter(function (app) {
+      var vacancy = findVacancy(app.vacancyId);
+      return vacancy && vacancy.companyId === company.id;
+    }).sort(function (a, b) {
+      return String(b.fecha || '').localeCompare(String(a.fecha || '')) || (Number(b.score) || 0) - (Number(a.score) || 0);
+    });
+    if (!applications.length) {
+      return section('Postulaciones recibidas', empty('Aún no ha recibido postulaciones para sus vacantes.'));
+    }
+    var selected = applications.find(function (app) { return app.id === App.selectedApplication; }) || null;
+    var rows = applications.map(function (app) {
+      var vacancy = findVacancy(app.vacancyId) || {};
+      var active = selected && selected.id === app.id ? ' active' : '';
+      return '<button type="button" class="application-row' + active + '" data-action="view-application" data-id="' + esc(app.id) + '">' +
+        '<span class="application-main"><strong>' + esc(app.profileNombre) + '</strong><span>' + esc(vacancy.cargo || 'Vacante') + ' · ' + esc(Store.formatDate(app.fecha)) + '</span></span>' +
+        '<span class="application-meta">' + statusBadge(app.estado) + '<span class="application-score">' + (Number(app.score) || 0) + '%</span></span>' +
+        '</button>';
+    }).join('');
+    var detail = selected ? applicationDetail(selected) : empty('Seleccione una postulación para ver el detalle del postulante.');
+    return section('Postulaciones recibidas · ' + applications.length, '<div class="application-list">' + rows + '</div>') + detail;
+  }
+
+  function panelRanking(vacancies) {
+    if (!vacancies.length) {
+      return section('Ranking de candidatos', empty('Aún no registró vacantes o plazas EFSRT.'));
+    }
+    var selected = vacancies.find(function (vacancy) { return vacancy.id === App.rankingVacancy; }) ||
+      vacancies.find(function (vacancy) { return applicationCount(vacancy) > 0; }) || vacancies[0];
+    var options = vacancies.map(function (vacancy) { return { value: vacancy.id, label: vacancy.cargo }; });
+    var selector = field('Vacante para evaluar', selectInput('rankingVacancy', options, selected.id, 'data-action="select-ranking"'));
+    var ranked = Matching.rankProfiles(selected, Store.state.profiles, C.MATCH_WEIGHTS);
+    var body;
+    if (!ranked.length) {
+      body = empty('No hay candidatos compatibles para esta vacante.');
+    } else {
+      body = '<div class="ranking-list">' + ranked.map(function (item, index) {
+        var profile = item.profile;
+        var score = Math.max(0, Math.min(100, Number(item.match.score) || 0));
+        var program = ((C.PROGRAMS || []).find(function (p) { return p.id === profile.programa; }) || {}).name || '';
+        return '<article class="ranking-row">' +
+          '<span class="ranking-pos">' + (index + 1) + '</span>' +
+          '<div class="ranking-name"><strong>' + esc(profile.nombres + ' ' + profile.apellidos) + '</strong><span>' + esc(program) + '</span></div>' +
+          '<div class="ranking-score"><strong>' + score + '%</strong><span class="score-bar"><i style="width:' + score + '%"></i></span></div>' +
+          '</article>';
+      }).join('') + '</div>';
+    }
+    return section('Ranking de candidatos', selector + body);
+  }
+
   function viewPanel() {
     var company = currentCompany() || {};
-    var user = Store.user() || {};
-    var mine = Store.state.vacancies.filter(function (vacancy) { return vacancy.companyId === company.id; });
-    var selected = findVacancy(App.rankingVacancy) || mine.find(function (vacancy) { return applicationCount(vacancy) > 0; }) || mine[0] || null;
-    var options = mine.map(function (vacancy) { return { value: vacancy.id, label: vacancy.cargo }; });
-    var selector = mine.length
-      ? field('Vacante para evaluar', selectInput('rankingVacancy', options, selected ? selected.id : '', 'data-action="select-ranking"'))
-      : empty('Aún no registró vacantes o plazas EFSRT.');
-    var list = mine.length ? '<div class="list">' + mine.map(function (vacancy) {
-      var compatible = compatibleCount(vacancy);
-      var actions = '';
-      if (vacancy.publicada && compatible === 0) {
-        actions = '<button type="button" class="soft-button" data-action="amplify" data-id="' + esc(vacancy.id) + '">Ampliar difusión</button>';
-      }
-      return '<article class="list-item">' +
-        '<div class="list-main"><strong>' + esc(vacancy.cargo) + '</strong><span>' + esc(vacancy.tipo) + ' · ' + esc(vacancy.programa.replace(/-/g, ' ')) + '</span></div>' +
-        '<div class="list-meta">' + statusBadge(vacancy.estado) + '<span>' + applicationCount(vacancy) + ' postulaciones</span>' +
-        '<span>' + Store.formatDate(vacancy.fechaPublicacion) + '</span></div>' +
-        '<div class="list-actions">' + actions + '</div></article>';
-    }).join('') + '</div>' : '';
-    var ranking = '';
-    if (selected) {
-      var applications = Store.state.applications
-        .filter(function (app) { return app.vacancyId === selected.id; })
-        .sort(function (a, b) { return (a.ranking || 0) - (b.ranking || 0); });
-      var rows = applications.length ? applications.map(function (app) {
-        var reasons = (app.scoreDetail || []).slice(0, 2).map(function (item) { return esc(item.reason || item.label); }).join(' · ');
-        var decisions = '';
-        if (app.estado !== 'contratado' && app.estado !== 'no_seleccionado') {
-          decisions = '<button type="button" class="soft-button" data-action="decide" data-id="' + esc(app.id) + '" data-decision="seleccionar">Seleccionar</button>' +
-            '<button type="button" class="primary-button small" data-action="decide" data-id="' + esc(app.id) + '" data-decision="contratar">Contratado</button>' +
-            '<button type="button" class="danger-button" data-action="decide" data-id="' + esc(app.id) + '" data-decision="no_contratar">No seleccionado</button>';
-        } else {
-          decisions = statusBadge(app.estado);
-        }
-        return '<article class="candidate">' +
-          '<div class="candidate-head"><div><strong>' + esc(app.profileNombre) + '</strong><span class="muted">Puesto ' + (app.ranking || '—') + ' en el ranking</span></div>' + scoreBar(app.score) + '</div>' +
-          (reasons ? '<p class="muted">' + reasons + '</p>' : '') +
-          '<div class="list-actions">' + decisions + '</div></article>';
-      }).join('') : empty('Todavía no hay candidatos compatibles para esta vacante.');
-      ranking = section('Ranking de candidatos compatibles · ' + selected.cargo, '<div class="stack">' + rows + '</div>', 'El ranking se genera con el algoritmo de matching; no requiere intermediación manual.');
-    }
-    var notices = Store.state.notifications.filter(function (item) { return item.userId === user.id || item.companyId === company.id; });
-    var noticeBody = notices.length
-      ? '<div class="list">' + notices.map(function (item) { return '<article class="list-item"><div class="list-main"><strong>' + esc(item.titulo) + '</strong><span>' + esc(item.mensaje) + '</span></div></article>'; }).join('') + '</div>'
-      : empty('Sin notificaciones para la empresa.');
-    return page('Pasos 6 y 7 · Panel de empresa', 'Revise el ranking, seleccione candidatos y registre el resultado. Si no hay contratación, la vacante se reabre automáticamente.',
-      selector + list + ranking + section('Notificaciones de la empresa', noticeBody));
+    var vacancies = Store.state.vacancies.filter(function (vacancy) { return vacancy.companyId === company.id; });
+    var tab = App.panelTab === 'ranking' ? 'ranking' : 'postulaciones';
+    var subTabs = '<div class="tabs panel-tabs" role="tablist" aria-label="Secciones del panel">' +
+      '<button type="button" class="tab' + (tab === 'postulaciones' ? ' active' : '') + '" data-action="panel-tab" data-panel="postulaciones">Postulaciones recibidas</button>' +
+      '<button type="button" class="tab' + (tab === 'ranking' ? ' active' : '') + '" data-action="panel-tab" data-panel="ranking">Ranking de candidatos</button>' +
+      '</div>';
+    var content = tab === 'ranking' ? panelRanking(vacancies) : panelPostulaciones(company);
+    return page('Panel de empresa', '', subTabs + content);
   }
 
   function viewEfsrt() {
@@ -714,22 +783,23 @@
     if (!application) return;
     var vacancy = findVacancy(application.vacancyId);
     if (!vacancy) return;
-    if (decision === 'seleccionar') {
-      application.estado = 'seleccionado';
-    } else if (decision === 'contratar') {
+    var applicant = findProfile(application.profileId);
+    if (decision === 'contratar') {
       application.estado = 'contratado';
       application.fechaContratacion = Store.isoNow();
       vacancy.estado = 'cerrada';
       vacancy.publicada = false;
-      var hired = findProfile(application.profileId);
-      if (hired) {
-        hired.situacionLaboral = 'Empleado';
-        hired.updatedAt = application.fechaContratacion;
-        ensureSurvey(hired);
-        Store.notify({ profileId: hired.id, userId: hired.userId }, 'Colocación registrada', 'Su colocación fue registrada. Responda la encuesta en línea del paso 8.', 'encuesta');
+      if (applicant) {
+        applicant.situacionLaboral = 'Empleado';
+        applicant.updatedAt = application.fechaContratacion;
+        ensureSurvey(applicant);
+        Store.notify({ profileId: applicant.id, userId: applicant.userId }, '¡Felicitaciones!', 'Tu postulación a “' + vacancy.cargo + '” fue seleccionada. La empresa registró tu contratación.', 'colocacion');
       }
     } else if (decision === 'no_contratar') {
       application.estado = 'no_seleccionado';
+      if (applicant) {
+        Store.notify({ profileId: applicant.id, userId: applicant.userId }, 'Gracias por tu postulación', 'Gracias por tu interés en “' + vacancy.cargo + '”. En esta ocasión no continuarás en el proceso. Te deseamos mucho éxito en tu próxima postulación.', 'postulacion');
+      }
       var hasHire = Store.state.applications.some(function (item) { return item.vacancyId === vacancy.id && item.estado === 'contratado'; });
       if (!hasHire) {
         vacancy.estado = 'reabierta';
@@ -737,9 +807,11 @@
         vacancy.reabierta = true;
         vacancy.fechaCierre = Store.isoFromNow(14);
       }
+    } else {
+      return;
     }
     Store.recalculateRankings();
-    commit(decision === 'contratar' ? 'Contratación registrada.' : (decision === 'no_contratar' ? 'Resultado registrado; la vacante fue reabierta automáticamente.' : 'Candidato seleccionado.'));
+    commit(decision === 'contratar' ? 'Contratación registrada y postulante notificado.' : 'Postulación rechazada y postulante notificado; la vacante se reabrió si no había contratación.');
   }
 
   function closeEfsrt(form) {
@@ -934,8 +1006,11 @@
     else if (action === 'show-access') showAccess();
     else if (action === 'enter-role') chooseRole(target.dataset.role);
     else if (action === 'cancel-login') cancelLogin();
-    else if (action === 'select-ranking') {
-      App.rankingVacancy = target.value;
+    else if (action === 'panel-tab') {
+      App.panelTab = target.dataset.panel === 'ranking' ? 'ranking' : 'postulaciones';
+      render();
+    } else if (action === 'view-application') {
+      App.selectedApplication = target.dataset.id;
       render();
     } else if (action === 'decide') decide(target.dataset.id, target.dataset.decision);
     else if (action === 'review') review(target.dataset.kind, target.dataset.id, target.dataset.decision);

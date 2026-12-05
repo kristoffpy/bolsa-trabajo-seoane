@@ -24,7 +24,7 @@ El estado se guarda en `localStorage` con la clave `bolsa-tobe-static-v2`; el ro
 ### Empresa empleadora
 
 - **Registrar vacante:** formulario web para registrar vacantes o plazas EFSRT con RUC, rubro, perfil y condiciones. La validación automática del RUC y de los datos asigna el estado **Publicada** o **En revisión por Servicio de Empleabilidad**.
-- **Pasos 6 y 7:** panel con el ranking de candidatos generado por matching, evaluación, selección y registro de resultado (**Contratado** / **No seleccionado**). Si no hay contratación, la vacante se reabre automáticamente.
+- **Panel de empresa:** dos sub-paneles. **Postulaciones recibidas** lista a los postulantes con su compatibilidad y abre el detalle con toda su información para **Contratar** o **Rechazar**, notificando automáticamente al postulante. **Ranking de candidatos** muestra un dashboard minimalista con el nombre y porcentaje de compatibilidad por vacante. Si al rechazar no queda ninguna contratación, la vacante se reabre automáticamente.
 
 ### Estudiante / Egresado
 

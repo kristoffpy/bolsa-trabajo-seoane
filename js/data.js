@@ -37,7 +37,7 @@
 
   var TAB_LABELS = {
     registro: 'Registrar vacante',
-    panel: 'Pasos 6 y 7 · Panel de empresa',
+    panel: 'Panel de empresa',
     efsrt: 'Evento · Cierre EFSRT',
     perfil: 'Paso 5 · Perfil único',
     vacantes: 'Paso 5 · Vacantes publicadas',
