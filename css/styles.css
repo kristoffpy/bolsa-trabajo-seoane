@@ -691,57 +691,34 @@ tbody tr:last-child td {
   font-size: clamp(1.4rem, 3vw, 1.9rem);
 }
 
-.login-role {
-  display: inline-block;
-  margin-bottom: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--teal);
-  font-size: 0.78rem;
-  font-weight: 800;
-}
-
-.login-hint {
-  display: flex;
-  flex-wrap: wrap;
+.back-icon-button {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 12px 14px;
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-  background: var(--soft);
-}
-
-.login-hint p {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.login-hint strong {
-  color: var(--navy);
-  font-size: 0.85rem;
-}
-
-.back-button {
-  padding: 10px 14px;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 50%;
   background: #fff;
   color: var(--navy);
-  font-size: 0.88rem;
-  font-weight: 800;
 }
 
-.back-button:hover {
+.back-icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.back-icon-button:hover {
   border-color: var(--teal);
+  background: var(--soft);
   color: var(--teal);
+}
+
+.back-icon-button:focus-visible {
+  outline: 2px solid rgba(15, 118, 110, 0.3);
+  outline-offset: 2px;
 }
 
 .toast-region {

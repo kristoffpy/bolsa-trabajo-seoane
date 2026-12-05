@@ -256,28 +256,21 @@
   }
 
   function viewLogin(roleId) {
-    var config = Store.roleConfig(roleId);
-    var credential = (C.CREDENTIALS || []).find(function (item) { return item.role === roleId; }) || {};
-    var hint = credential.user
-      ? '<div class="login-hint"><p><strong>Credenciales de prueba</strong><span>Usuario: ' + esc(credential.user) +
-        ' · Contraseña: ' + esc(credential.password) + '</span></p>' +
-        '<button type="button" class="soft-button small" data-action="fill-login" data-user="' + esc(credential.user) +
-        '" data-password="' + esc(credential.password) + '">Autocompletar</button></div>'
-      : '';
     var form = '<form class="form login-form" data-form="login">' +
       '<input type="hidden" name="role" value="' + esc(roleId) + '">' +
       '<div class="form-grid">' +
-      field('Correo o usuario', textInput('usuario', '', 'text', 'autocomplete="username" placeholder="usuario@seoane.pe" required'), true) +
+      field('Correo o usuario', textInput('usuario', '', 'text', 'autocomplete="username" placeholder="usuario@correo.com" required'), true) +
       field('Contraseña', textInput('password', '', 'password', 'autocomplete="current-password" placeholder="Contraseña" required'), true) +
       '</div>' +
-      '<div class="form-actions"><button type="submit" class="primary-button">Iniciar sesión</button>' +
-      '<button type="button" class="back-button" data-action="cancel-login">Volver a los perfiles</button></div>' +
+      '<div class="form-actions"><button type="submit" class="primary-button">Iniciar sesión</button></div>' +
       '</form>';
     return '<section class="access-screen login-screen">' +
-      '<div class="login-card section"><header class="section-head">' +
-      '<span class="login-role">' + esc(config.label) + '</span>' +
-      '<h1>Iniciar sesión</h1><p>Ingrese sus credenciales para acceder a este perfil.</p></header>' +
-      form + hint + '</div></section>';
+      '<div class="login-card section">' +
+      '<button type="button" class="back-icon-button" data-action="cancel-login" aria-label="Volver a los perfiles">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' +
+      '</button>' +
+      '<header class="section-head"><h1>Iniciar sesión</h1></header>' +
+      form + '</div></section>';
   }
 
   function viewAccess() {
@@ -645,13 +638,6 @@
     switchRole(role);
   }
 
-  function fillLogin(user, password) {
-    var form = viewEl && viewEl.querySelector ? viewEl.querySelector('[data-form="login"]') : null;
-    if (!form || !form.elements) return;
-    if (form.elements.usuario) form.elements.usuario.value = user || '';
-    if (form.elements.password) form.elements.password.value = password || '';
-  }
-
   function publishVacancyFromForm(form) {
     var values = {};
     ['ruc', 'razonSocial', 'rubro', 'contactoNombre', 'email', 'telefono', 'tipo', 'cargo', 'programa', 'competencias', 'turno', 'condiciones', 'distrito', 'salario', 'fechaCierre'].forEach(function (name) {
@@ -946,7 +932,6 @@
     var action = target.dataset.action;
     if (action === 'go') go(target.dataset.view);
     else if (action === 'show-access') showAccess();
-    else if (action === 'fill-login') fillLogin(target.dataset.user, target.dataset.password);
     else if (action === 'enter-role') chooseRole(target.dataset.role);
     else if (action === 'cancel-login') cancelLogin();
     else if (action === 'select-ranking') {
