@@ -36,7 +36,7 @@
   };
 
   var TAB_LABELS = {
-    registro: 'Pasos 1 y 2 · Registrar vacante',
+    registro: 'Registrar vacante',
     panel: 'Pasos 6 y 7 · Panel de empresa',
     efsrt: 'Evento · Cierre EFSRT',
     perfil: 'Paso 5 · Perfil único',
@@ -53,6 +53,24 @@
   var TIPOS = ['empleo', 'EFSRT'];
   var RUBROS = ['tecnología', 'electricidad', 'industria', 'automotriz', 'salud', 'química', 'administración'];
   var SITUACIONES = ['Buscando empleo', 'Empleado', 'Independiente', 'En prácticas / EFSRT', 'No ocupado'];
+
+  var DISTRITOS_LIMA = [
+    'Ancón', 'Ate', 'Barranco', 'Breña', 'Carabayllo', 'Chaclacayo', 'Chorrillos',
+    'Cieneguilla', 'Comas', 'El Agustino', 'Independencia', 'Jesús María', 'La Molina',
+    'La Victoria', 'Lima', 'Lince', 'Los Olivos', 'Lurigancho-Chosica', 'Lurín',
+    'Magdalena del Mar', 'Miraflores', 'Pachacámac', 'Pucusana', 'Pueblo Libre',
+    'Puente Piedra', 'Punta Hermosa', 'Punta Negra', 'Rímac', 'San Bartolo', 'San Borja',
+    'San Isidro', 'San Juan de Lurigancho', 'San Juan de Miraflores', 'San Luis',
+    'San Martín de Porres', 'San Miguel', 'Santa Anita', 'Santa María del Mar',
+    'Santa Rosa', 'Santiago de Surco', 'Surquillo', 'Villa El Salvador',
+    'Villa María del Triunfo'
+  ];
+
+  var CREDENTIALS = [
+    { role: 'empresa', label: 'Empresa empleadora', user: 'empresa@seoane.pe', password: 'Empresa123*' },
+    { role: 'estudiante', label: 'Estudiante / Egresado', user: 'egresado@seoane.pe', password: 'Egresado123*' },
+    { role: 'servicio', label: 'Servicio de Empleabilidad', user: 'empleabilidad@seoane.pe', password: 'Empleabilidad123*' }
+  ];
 
   var MATCH_WEIGHTS = { programa: 40, competencias: 30, experiencia: 15, ubicacion: 10, turno: 5 };
 
@@ -494,6 +512,8 @@
     TIPOS: TIPOS,
     RUBROS: RUBROS,
     SITUACIONES: SITUACIONES,
+    DISTRITOS_LIMA: DISTRITOS_LIMA,
+    CREDENTIALS: CREDENTIALS,
     MATCH_WEIGHTS: MATCH_WEIGHTS,
     VALIDATION_RULES: VALIDATION_RULES,
     CONSENT_VERSION: CONSENT_VERSION,

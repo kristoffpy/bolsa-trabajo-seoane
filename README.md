@@ -5,16 +5,24 @@ Aplicación web 100 % estática del proceso TO-BE definido para la Bolsa de Trab
 ## Inicio
 
 1. Abre `index.html` en un navegador moderno.
-2. En la pantalla **Accesos**, elige una de las tres tarjetas: **Empresa empleadora**, **Estudiante / Egresado** o **Servicio de Empleabilidad**.
-3. Usa **Cambiar rol** en la barra superior para volver a la pantalla de accesos.
+2. En la pantalla **Iniciar sesión**, usa una de las cuentas de prueba mostradas o pulsa **Autocompletar**.
+3. Usa **Cerrar sesión** en la barra superior para volver al inicio de sesión.
 
-No hay usuario ni contraseña. El estado se guarda en `localStorage` con la clave `bolsa-tobe-static-v2`; el rol activo usa `bolsa-tobe-role-v1`.
+Credenciales de prueba:
+
+| Perfil | Usuario / correo | Contraseña |
+|---|---|---|
+| Empresa empleadora | `empresa@seoane.pe` | `Empresa123*` |
+| Estudiante / Egresado | `egresado@seoane.pe` | `Egresado123*` |
+| Servicio de Empleabilidad | `empleabilidad@seoane.pe` | `Empleabilidad123*` |
+
+El estado se guarda en `localStorage` con la clave `bolsa-tobe-static-v2`; el rol activo usa `bolsa-tobe-role-v1`.
 
 ## Actores y pasos implementados
 
 ### Empresa empleadora
 
-- **Pasos 1 y 2:** formulario web para registrar vacantes o plazas EFSRT con RUC, rubro, perfil y condiciones. La validación automática del RUC y de los datos asigna el estado **Publicada** o **En revisión por Servicio de Empleabilidad**.
+- **Registrar vacante:** formulario web para registrar vacantes o plazas EFSRT con RUC, rubro, perfil y condiciones. La validación automática del RUC y de los datos asigna el estado **Publicada** o **En revisión por Servicio de Empleabilidad**.
 - **Pasos 6 y 7:** panel con el ranking de candidatos generado por matching, evaluación, selección y registro de resultado (**Contratado** / **No seleccionado**). Si no hay contratación, la vacante se reabre automáticamente.
 
 ### Estudiante / Egresado

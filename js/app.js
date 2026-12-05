@@ -59,6 +59,11 @@
     return String(value || '').split(',').map(function (item) { return item.trim(); }).filter(Boolean);
   }
 
+  function normalizeSalary(value) {
+    var text = String(value || '').replace(/^\s*S\/\s*/i, '').trim();
+    return 'S/ ' + text;
+  }
+
   function statusMeta(estado) {
     var labels = {
       publicada: 'Publicada',
@@ -233,20 +238,33 @@
   }
 
   function viewAccess() {
-    var icons = {
-      empresa: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="10" width="20" height="30" rx="2"/><path d="M10 40h28M20 17h3m-3 7h3m-3 7h3m5-14h3m-3 7h3m-3 7h3M20 40v-6h8v6"/></svg>',
-      estudiante: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19 24 10l18 9-18 9-18-9Z"/><path d="M14 23v8c0 2.5 4.5 5 10 5s10-2.5 10-5v-8"/><path d="M42 19v10"/></svg>',
-      servicio: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6 39 12v11c0 9-6 15-15 19-9-4-15-10-15-19V12l15-6Z"/><path d="m18 24 4 4 8-9"/></svg>'
-    };
-    var cards = C.ROLES.map(function (role) {
-      return '<button type="button" class="access-card" data-action="enter-role" data-role="' + esc(role.id) + '">' +
-        '<span class="access-icon" aria-hidden="true">' + (icons[role.id] || '') + '</span>' +
-        '<span class="access-name">' + esc(role.label) + '</span></button>';
+    var form = '<form class="form login-form" data-form="login">' +
+      '<div class="form-grid">' +
+      field('Correo o usuario', textInput('usuario', '', 'text', 'autocomplete="username" placeholder="usuario@seoane.pe" required'), true) +
+      field('Contraseña', textInput('password', '', 'password', 'autocomplete="current-password" placeholder="Contraseña" required'), true) +
+      '</div>' +
+      '<div class="form-actions"><button type="submit" class="primary-button">Iniciar sesión</button></div>' +
+      '</form>';
+    var credentials = (C.CREDENTIALS || []).map(function (credential) {
+      return '<article class="credential">' +
+        '<div class="credential-head"><strong>' + esc(credential.label) + '</strong>' +
+        '<span class="status muted">Perfil de prueba</span></div>' +
+        '<dl class="credential-data">' +
+        '<div><dt>Usuario / correo</dt><dd>' + esc(credential.user) + '</dd></div>' +
+        '<div><dt>Contraseña</dt><dd>' + esc(credential.password) + '</dd></div>' +
+        '</dl>' +
+        '<button type="button" class="soft-button small" data-action="fill-login" data-user="' + esc(credential.user) + '" data-password="' + esc(credential.password) + '">Autocompletar</button>' +
+        '</article>';
     }).join('');
     return '<section class="access-screen">' +
       '<header class="access-head"><img class="access-logo" src="./SEOANE-LOGO-JoseLuis.jpg" alt="" width="76" height="76">' +
-      '<h1>Accesos a la Bolsa de Trabajo</h1></header>' +
-      '<div class="access-grid">' + cards + '</div></section>';
+      '<h1>Iniciar sesión</h1><p class="lead">Ingrese a la Bolsa de Trabajo según su perfil.</p></header>' +
+      '<div class="login-layout">' +
+      '<section class="section login-panel"><header class="section-head"><h2>Ingreso al sistema</h2></header>' + form + '</section>' +
+      '<section class="section credentials-panel"><header class="section-head"><h2>Credenciales de prueba</h2>' +
+      '<p>Use una de estas cuentas o pulse “Autocompletar”.</p></header>' +
+      '<div class="credentials">' + credentials + '</div></section>' +
+      '</div></section>';
   }
 
   function viewRegistro() {
@@ -260,6 +278,7 @@
       notice = '<div class="notice ' + (validation.estado === 'publicada' ? 'ok' : 'warn') + '">' +
         '<strong>' + esc(validation.estado === 'publicada' ? 'Vacante verificada y publicada' : 'Vacante derivada a revisión por excepción') + '</strong>' + reasons + '</div>';
     }
+    var districtOptions = [{ value: '', label: 'Seleccione un distrito' }].concat(C.DISTRITOS_LIMA || []);
     var body = notice +
       '<form class="form" data-form="new-vacancy">' +
       '<div class="form-grid">' +
@@ -268,20 +287,20 @@
       field('Rubro', selectInput('rubro', C.RUBROS, company.rubro || '')) +
       field('Persona de contacto', textInput('contactoNombre', company.contactoNombre || '')) +
       field('Correo de contacto', textInput('email', company.email || '', 'email')) +
-      field('Teléfono', textInput('telefono', company.telefono || '', 'tel')) +
+      field('Teléfono', textInput('telefono', company.telefono || '', 'tel', 'inputmode="numeric" maxlength="9" pattern="[0-9]{9}" data-digits="9" placeholder="9 dígitos"')) +
       field('Tipo de plaza', selectInput('tipo', C.TIPOS, 'empleo')) +
       field('Cargo o plaza', textInput('cargo', '', 'text', 'required')) +
       field('Programa requerido', selectInput('programa', C.PROGRAMS.map(function (item) { return { value: item.id, label: item.name }; }), '')) +
       field('Competencias (separadas por coma)', textInput('competencias', '', 'text', 'required')) +
       field('Turno', selectInput('turno', C.TURNOS, 'Mañana')) +
       field('Condiciones', textInput('condiciones', '', 'text', 'required')) +
-      field('Distrito', textInput('distrito', company.distrito || '', 'text', 'required')) +
-      field('Salario o beca', textInput('salario', '', 'text')) +
+      field('Distrito', selectInput('distrito', districtOptions, company.distrito || '')) +
+      field('Salario o beca', textInput('salario', 'S/ ', 'text', 'data-prefix="S/ " inputmode="decimal"')) +
       field('Fecha de cierre', textInput('fechaCierre', Store.dateOnly(Store.isoFromNow(20)), 'date', 'required')) +
       '</div>' +
       '<div class="form-actions"><button type="submit" class="primary-button">Registrar y validar</button></div>' +
       '</form>';
-    return page('Pasos 1 y 2 · Formulario web y validación automática', 'El sistema valida el RUC y los datos de la plaza al registrar; el estado se asigna automáticamente.', body);
+    return page('Registrar vacante', '', body);
   }
 
   function viewPanel() {
@@ -581,11 +600,36 @@
     go(defaultView());
   }
 
+  function login(form) {
+    var usuario = formValue(form, 'usuario').trim().toLowerCase();
+    var password = formValue(form, 'password');
+    var credential = (C.CREDENTIALS || []).find(function (item) {
+      return item.user.toLowerCase() === usuario && item.password === password;
+    });
+    if (!credential) {
+      toast('Credenciales inválidas. Verifique el usuario y la contraseña.', 'danger');
+      return;
+    }
+    switchRole(credential.role);
+  }
+
+  function fillLogin(user, password) {
+    var form = viewEl && viewEl.querySelector ? viewEl.querySelector('[data-form="login"]') : null;
+    if (!form || !form.elements) return;
+    if (form.elements.usuario) form.elements.usuario.value = user || '';
+    if (form.elements.password) form.elements.password.value = password || '';
+  }
+
   function publishVacancyFromForm(form) {
     var values = {};
     ['ruc', 'razonSocial', 'rubro', 'contactoNombre', 'email', 'telefono', 'tipo', 'cargo', 'programa', 'competencias', 'turno', 'condiciones', 'distrito', 'salario', 'fechaCierre'].forEach(function (name) {
       values[name] = formValue(form, name).trim();
     });
+    if (!/^\d{9}$/.test(values.telefono)) {
+      toast('El teléfono debe tener exactamente 9 dígitos numéricos.', 'warn');
+      return;
+    }
+    values.salario = normalizeSalary(values.salario);
     var missingCompany = C.VALIDATION_RULES.minCompanyFields.filter(function (name) { return !values[name]; });
     var missingVacancy = C.VALIDATION_RULES.minVacancyFields.filter(function (name) {
       return !values[name] || (name === 'competencias' && splitList(values[name]).length === 0);
@@ -870,6 +914,7 @@
     var action = target.dataset.action;
     if (action === 'go') go(target.dataset.view);
     else if (action === 'show-access') showAccess();
+    else if (action === 'fill-login') fillLogin(target.dataset.user, target.dataset.password);
     else if (action === 'enter-role') switchRole(target.dataset.role);
     else if (action === 'select-ranking') {
       App.rankingVacancy = target.value;
@@ -887,10 +932,28 @@
     if (!form) return;
     if (event.preventDefault) event.preventDefault();
     var type = form.dataset.form;
-    if (type === 'new-vacancy') publishVacancyFromForm(form);
+    if (type === 'login') login(form);
+    else if (type === 'new-vacancy') publishVacancyFromForm(form);
     else if (type === 'close-efsrt') closeEfsrt(form);
     else if (type === 'update-profile') updateProfile(form);
     else if (type === 'answer-survey') answerSurvey(form);
+  }
+
+  function handleInput(event) {
+    var target = event.target;
+    if (!target || !target.dataset) return;
+    if (target.dataset.digits) {
+      var max = parseInt(target.dataset.digits, 10) || 0;
+      var digits = target.value.replace(/\D/g, '');
+      if (max > 0) digits = digits.slice(0, max);
+      if (digits !== target.value) target.value = digits;
+    } else if (target.dataset.prefix) {
+      var prefix = target.dataset.prefix;
+      if (target.value.indexOf(prefix) !== 0) {
+        var rest = target.value.replace(/^\s*S\/\s*/i, '').replace(/^\s*/, '');
+        target.value = prefix + rest;
+      }
+    }
   }
 
   function handleChange(event) {
@@ -908,6 +971,7 @@
     document.addEventListener('click', handleClick);
     document.addEventListener('submit', handleSubmit);
     document.addEventListener('change', handleChange);
+    document.addEventListener('input', handleInput);
     global.addEventListener('hashchange', function () {
       if (App.gate) return;
       App.view = viewFromHash();
