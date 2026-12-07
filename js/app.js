@@ -111,9 +111,13 @@
   }
 
   function page(title, lead, body) {
-    return '<section class="page">' +
-      '<header class="page-head"><h1>' + esc(title) + '</h1>' +
-      (lead ? '<p class="lead">' + esc(lead) + '</p>' : '') + '</header>' + body + '</section>';
+    var head = '';
+    if (title || lead) {
+      head = '<header class="page-head">' +
+        (title ? '<h1>' + esc(title) + '</h1>' : '') +
+        (lead ? '<p class="lead">' + esc(lead) + '</p>' : '') + '</header>';
+    }
+    return '<section class="page">' + head + body + '</section>';
   }
 
   function section(title, body, note) {
@@ -451,7 +455,7 @@
       field('Resultado', selectInput('resultado', ['aprobado', 'en curso'], 'aprobado')) +
       field('Supervisor', textInput('supervisor', '', 'text', 'required')) +
       '</div><div class="form-actions"><button type="submit" class="primary-button">Registrar cierre y dar de alta en la bolsa</button></div></form>';
-    return page('Evento · Módulo EFSRT', 'Al registrar el cierre, el sistema actualiza tu perfil único y te da de alta automáticamente en la bolsa de trabajo.',
+    return page('', '',
       section('Registrar cierre de EFSRT', form) + section('Cierres registrados', registrations));
   }
 
