@@ -35,6 +35,7 @@
     var companies = source.companies || [];
     var vacancies = source.vacancies || [];
     var applications = source.applications || [];
+    var surveys = source.surveys || [];
     var programs = C.PROGRAMS || [];
     var institution = C.INSTITUTION || { name: '', code: '' };
 
@@ -45,6 +46,13 @@
       var vacancy = contracted ? vacancies.find(function (v) { return v.id === contracted.vacancyId; }) : null;
       var company = vacancy ? companies.find(function (c) { return c.id === vacancy.companyId; }) : null;
       var program = programs.find(function (p) { return p.id === profile.programa; });
+      var latestSurvey = surveys
+        .filter(function (survey) { return survey.profileId === profile.id && survey.estado === 'respondida' && survey.respuesta; })
+        .sort(function (a, b) {
+          return String((b.respuesta && b.respuesta.fecha) || b.fechaEnvio || '')
+            .localeCompare(String((a.respuesta && a.respuesta.fecha) || a.fechaEnvio || ''));
+        })[0] || null;
+      var surveyResponse = latestSurvey ? latestSurvey.respuesta : null;
       var names = splitNames(String(profile.nombres || '') + ' ' + String(profile.apellidos || ''));
       return {
         codigo_modular: institution.code,
@@ -55,8 +63,8 @@
         nombres: names.nombres,
         programa_estudios: program ? program.name : '',
         anio_egreso: profile.anioEgreso || '',
-        situacion_ocupacional: profile.situacionLaboral || '',
-        puesto_actual: vacancy ? vacancy.cargo : '',
+        situacion_ocupacional: surveyResponse && surveyResponse.situacionOcupacional ? surveyResponse.situacionOcupacional : (profile.situacionLaboral || ''),
+        puesto_actual: surveyResponse && surveyResponse.puesto ? surveyResponse.puesto : (vacancy ? vacancy.cargo : ''),
         empresa: company ? company.razonSocial : '',
         cargo: vacancy ? vacancy.cargo : '',
         fecha_contratacion: contracted && contracted.fechaContratacion ? String(contracted.fechaContratacion).slice(0, 10) : '',
@@ -65,6 +73,18 @@
         fecha_actualizacion_perfil: profile.updatedAt ? String(profile.updatedAt).slice(0, 10) : ''
       };
     });
+  }
+
+  function buildConectaReport(state, origin) {
+    var now = NS.Store.isoNow();
+    var rows = buildConectaRows(state || NS.Store.state);
+    return {
+      generatedAt: now,
+      filename: 'conecta_minedu_' + String(now).slice(0, 10) + '.csv',
+      total: rows.length,
+      origen: origin || 'manual',
+      rows: rows
+    };
   }
 
   function escapeCell(value) {
@@ -83,16 +103,15 @@
   }
 
   function exportConecta() {
-    var state = NS.Store.state;
-    var rows = buildConectaRows(state);
-    var filename = 'conecta_minedu_' + String(NS.Store.isoNow()).slice(0, 10) + '.csv';
-    NS.Store.download(filename, toCsv(rows), 'text/csv;charset=utf-8');
-    return { rows: rows, filename: filename };
+    var report = buildConectaReport(NS.Store.state, 'manual');
+    NS.Store.download(report.filename, toCsv(report.rows), 'text/csv;charset=utf-8');
+    return report;
   }
 
   NS.Reports = {
     conectaHeaders: conectaHeaders,
     buildConectaRows: buildConectaRows,
+    buildConectaReport: buildConectaReport,
     toCsv: toCsv,
     exportConecta: exportConecta,
     HEADERS: HEADERS

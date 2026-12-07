@@ -570,9 +570,15 @@
     if (!survey) {
       var responded = Store.state.surveys.filter(function (item) { return item.profileId === profile.id && item.estado === 'respondida'; });
       var body = responded.length ? '<div class="list">' + responded.map(function (item) {
-        return '<article class="list-item"><div class="list-main"><strong>Encuesta respondida</strong><span>Pertinencia ' + esc(item.respuesta.pertinencia) + '/5 · ' + esc(item.respuesta.situacionOcupacional) + '</span></div></article>';
+        var respuesta = item.respuesta || {};
+        return '<article class="list-item"><div class="list-main"><strong>Encuesta respondida</strong>' +
+          '<span>Situación ocupacional: ' + esc(respuesta.situacionOcupacional) + '</span>' +
+          '<span>Puesto actual: ' + esc(respuesta.puesto || 'No indicado') + '</span>' +
+          '<span>Pertinencia de la formación: ' + esc(respuesta.pertinencia) + '/5</span>' +
+          (respuesta.comentarios ? '<span>Comentarios: ' + esc(respuesta.comentarios) + '</span>' : '') +
+          '</div><div class="list-meta"><span>' + Store.formatDateTime(respuesta.fecha) + '</span></div></article>';
       }).join('') + '</div>' : empty('No hay encuestas pendientes ni respondidas para tu perfil.');
-      return page('Paso 8 · Encuesta en línea', 'La encuesta se habilita automáticamente después de una colocación.', body);
+      return page('', '', body);
     }
     var form = '<form class="form" data-form="answer-survey"><div class="form-grid">' +
       field('Situación ocupacional', selectInput('situacionOcupacional', C.SITUACIONES, profile.situacionLaboral)) +
@@ -580,7 +586,7 @@
       field('Pertinencia de la formación', selectInput('pertinencia', [{ value: '5', label: '5 · Muy pertinente' }, { value: '4', label: '4 · Pertinente' }, { value: '3', label: '3 · Regular' }, { value: '2', label: '2 · Poco pertinente' }, { value: '1', label: '1 · Nada pertinente' }], '4')) +
       field('Comentarios', textareaInput('comentarios', '', 3), true) +
       '</div><div class="form-actions"><button type="submit" class="primary-button">Registrar respuesta</button></div></form>';
-    return page('Paso 8 · Encuesta automática en línea', 'Registre su situación ocupacional después del proceso de colocación.', form);
+    return page('', '', form);
   }
 
   function viewRevision() {
@@ -636,10 +642,10 @@
       return '<div class="distribution"><span>' + esc(key) + '</span><strong>' + groups[key] + '</strong></div>';
     }).join('') + '</div>';
     var table = answered.length
-      ? '<div class="table-wrap"><table><thead><tr><th>Egresado</th><th>Situación</th><th>Puesto</th><th>Pertinencia</th></tr></thead><tbody>' +
+      ? '<div class="table-wrap"><table><thead><tr><th>Egresado</th><th>Situación</th><th>Puesto</th><th>Pertinencia</th><th>Fecha</th></tr></thead><tbody>' +
         answered.map(function (survey) {
           var profile = findProfile(survey.profileId) || {};
-          return '<tr><td>' + esc((profile.nombres || '') + ' ' + (profile.apellidos || '')) + '</td><td>' + esc(survey.respuesta.situacionOcupacional) + '</td><td>' + esc(survey.respuesta.puesto) + '</td><td>' + esc(survey.respuesta.pertinencia) + '/5</td></tr>';
+          return '<tr><td>' + esc((profile.nombres || '') + ' ' + (profile.apellidos || '')) + '</td><td>' + esc(survey.respuesta.situacionOcupacional) + '</td><td>' + esc(survey.respuesta.puesto) + '</td><td>' + esc(survey.respuesta.pertinencia) + '/5</td><td>' + Store.formatDate(survey.respuesta.fecha) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : empty('Aún no hay encuestas respondidas.');
     return page('Paso 8 · Tablero de resultados de encuestas', 'Resultados actualizados de las encuestas en línea aplicadas tras la colocación.',
@@ -651,12 +657,17 @@
     var rows = Reports.buildConectaRows(Store.state);
     var headers = Reports.conectaHeaders();
     var preview = rows.slice(0, 8);
+    var lastReport = Store.state.reports && Store.state.reports.conecta;
+    var generated = lastReport
+      ? (lastReport.origen === 'encuesta' ? 'Actualizado automáticamente al registrar la encuesta en línea. ' : '') +
+        'Última generación: ' + Store.formatDateTime(lastReport.generatedAt) + ' · ' + esc(lastReport.filename) + '. '
+      : '';
     var table = '<div class="table-wrap"><table><thead><tr><th>DNI</th><th>Nombres</th><th>Programa</th><th>Situación</th><th>Registro</th></tr></thead><tbody>' +
       preview.map(function (row) {
         return '<tr><td>' + esc(row.dni_egresado) + '</td><td>' + esc(row.nombres + ' ' + row.apellido_paterno + ' ' + row.apellido_materno) + '</td><td>' + esc(row.programa_estudios) + '</td><td>' + esc(row.situacion_ocupacional) + '</td><td>' + esc(row.tipo_registro) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     return page('Paso 8 · Reporte Conecta MINEDU', 'Generación y exportación del consolidado en formato Conecta MINEDU.',
-      '<div class="notice ok"><strong>' + rows.length + ' registros listos</strong><span>El archivo CSV queda preparado para su carga en Conecta MINEDU.</span></div>' +
+      '<div class="notice ok"><strong>' + rows.length + ' registros disponibles</strong><span>' + generated + 'El consolidado incluye las respuestas de la encuesta de seguimiento y queda preparado para su carga en Conecta MINEDU.</span></div>' +
       section('Vista previa del consolidado', table) +
       '<div class="page-actions"><button type="button" class="primary-button" data-action="export-csv">Generar y exportar CSV</button></div>');
   }
@@ -995,7 +1006,13 @@
       comentarios: formValue(form, 'comentarios').trim(),
       fecha: Store.isoNow()
     };
-    commit('Respuesta de encuesta registrada.');
+    if (profile) {
+      if (survey.respuesta.situacionOcupacional) profile.situacionLaboral = survey.respuesta.situacionOcupacional;
+      profile.updatedAt = survey.respuesta.fecha;
+    }
+    Store.state.reports = Store.state.reports || {};
+    Store.state.reports.conecta = Reports.buildConectaReport(Store.state, 'encuesta');
+    commit('Respuesta registrada. Tablero actualizado y reporte Conecta MINEDU generado: ' + Store.state.reports.conecta.filename + '.');
   }
 
   function review(kind, id, decision) {
@@ -1070,7 +1087,11 @@
 
   function exportCsv() {
     var result = Reports.exportConecta();
+    Store.state.reports = Store.state.reports || {};
+    Store.state.reports.conecta = result;
+    Store.save();
     toast('Reporte Conecta generado: ' + result.filename + ' (' + result.rows.length + ' registros).');
+    render();
   }
 
   function handleClick(event) {

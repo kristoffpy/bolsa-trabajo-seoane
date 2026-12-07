@@ -42,7 +42,7 @@
     perfil: 'Mi Perfil',
     vacantes: 'Vacantes Publicadas',
     notificaciones: 'Notificaciones',
-    encuesta: 'Paso 8 · Encuesta en línea',
+    encuesta: 'Encuesta en Línea',
     revision: 'Paso 3 · Revisión por excepción',
     difusion: 'Pasos 4 y 6 · Difusión',
     tablero: 'Paso 8 · Resultados de encuestas',
@@ -381,6 +381,7 @@
       applications: applications,
       efsrt: efsrt,
       surveys: surveys,
+      reports: { conecta: null },
       notifications: [
         { id: 'not-01', userId: 'usr-estudiante', titulo: 'Nueva vacante afín', mensaje: 'Se publicó “Soporte Técnico y Base de Datos” compatible con tu perfil.', fecha: isoFromNow(-6), leida: false, tipo: 'vacante' },
         { id: 'not-02', userId: 'usr-estudiante', titulo: 'Encuesta pendiente', mensaje: 'Registramos tu colocación. Responde la encuesta en línea del paso 8.', fecha: isoFromNow(-5), leida: false, tipo: 'encuesta' },
@@ -416,16 +417,20 @@
         try {
           var parsed = JSON.parse(raw);
           if (parsed && parsed.version === 2 && Array.isArray(parsed.profiles) && Array.isArray(parsed.vacancies)) {
-            var removedSeedVacancies = false;
+            var needsSave = false;
             parsed.vacancies = parsed.vacancies.filter(function (vacancy) {
               if (SEED_VACANCY_IDS[vacancy.id]) {
-                removedSeedVacancies = true;
+                needsSave = true;
                 return false;
               }
               return true;
             });
+            if (!parsed.reports || typeof parsed.reports !== 'object') {
+              parsed.reports = { conecta: null };
+              needsSave = true;
+            }
             memoryState = parsed;
-            if (removedSeedVacancies) Store.save();
+            if (needsSave) Store.save();
             return memoryState;
           }
         } catch (error) {
