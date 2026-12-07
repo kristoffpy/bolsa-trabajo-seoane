@@ -14,6 +14,8 @@
     loginRole: null,
     rankingVacancy: null,
     vacancyProgram: '',
+    highlightVacancy: null,
+    notificationFilter: 'todo',
     panelTab: 'postulaciones',
     selectedApplication: null,
     validation: null
@@ -57,6 +59,18 @@
 
   function findProfile(id) {
     return Store.state.profiles.find(function (item) { return item.id === id; }) || null;
+  }
+
+  function scopedNotifications() {
+    var user = Store.user() || {};
+    var profile = currentProfile() || {};
+    return Store.state.notifications.filter(function (item) {
+      return item.userId === user.id || (profile.id && item.profileId === profile.id);
+    });
+  }
+
+  function unreadNotificationCount() {
+    return scopedNotifications().filter(function (item) { return !item.leida; }).length;
   }
 
   function splitList(value) {
@@ -195,7 +209,7 @@
   function notifyAffineProfiles(vacancy) {
     Store.state.profiles.forEach(function (profile) {
       if (profile.activoEnBolsa !== false && profile.consentimiento && profile.consentimiento.aceptado && profile.programa === vacancy.programa) {
-        Store.notify({ profileId: profile.id, userId: profile.userId }, 'Nueva vacante afín', 'Se publicó “' + vacancy.cargo + '” compatible con tu perfil.', 'vacante');
+        Store.notify({ profileId: profile.id, userId: profile.userId, vacancyId: vacancy.id }, 'Nueva vacante afín', 'Se publicó “' + vacancy.cargo + '” compatible con tu perfil.', 'vacante');
       }
     });
   }
@@ -508,7 +522,8 @@
         : (match.eligible
           ? '<button type="button" class="primary-button small" data-action="apply" data-id="' + esc(vacancy.id) + '">Postular con mi perfil</button>'
           : '<span class="muted">Requiere otro programa de estudios</span>');
-      return '<article class="list-item vacancy">' +
+      var highlightClass = App.highlightVacancy === vacancy.id ? ' highlight' : '';
+      return '<article class="list-item vacancy' + highlightClass + '" data-vacancy-id="' + esc(vacancy.id) + '">' +
         '<div class="list-main"><strong>' + esc(vacancy.cargo) + '</strong><span>' + esc(company.razonSocial || '') + ' · ' + esc(vacancy.distrito || '') + '</span>' +
         '<span>' + esc(vacancy.tipo) + ' · ' + esc(vacancy.turno || '') + ' · ' + esc(vacancy.salario || '') + '</span></div>' +
         '<div class="list-meta">' + scoreBar(match.score) + '<span>Cierre ' + Store.formatDate(vacancy.fechaCierre) + '</span></div>' +
@@ -518,15 +533,35 @@
   }
 
   function viewNotificaciones() {
-    var user = Store.user() || {};
-    var profile = currentProfile() || {};
-    var items = Store.state.notifications.filter(function (item) { return item.userId === user.id || item.profileId === profile.id; });
-    var body = items.length ? '<div class="list">' + items.map(function (item) {
+    var items = scopedNotifications();
+    var filter = App.notificationFilter || 'todo';
+    var filterOptions = [
+      { id: 'todo', label: 'Todo' },
+      { id: 'leido', label: 'Leído' },
+      { id: 'no_leido', label: 'No leído' }
+    ];
+    var filterBar = '<div class="tabs panel-tabs notification-tabs" role="tablist" aria-label="Filtros de notificaciones">' +
+      filterOptions.map(function (option) {
+        return '<button type="button" class="tab' + (filter === option.id ? ' active' : '') + '" data-action="notification-filter" data-filter="' + option.id + '">' + option.label + '</button>';
+      }).join('') + '</div>';
+    var visible = items.filter(function (item) {
+      if (filter === 'leido') return item.leida;
+      if (filter === 'no_leido') return !item.leida;
+      return true;
+    });
+    var body = visible.length ? '<div class="list notification-list">' + visible.map(function (item) {
       var action = item.leida ? statusBadge('leida') : '<button type="button" class="soft-button" data-action="mark-read" data-id="' + esc(item.id) + '">Marcar como leída</button>';
-      return '<article class="list-item"><div class="list-main"><strong>' + esc(item.titulo) + '</strong><span>' + esc(item.mensaje) + '</span></div>' +
-        '<div class="list-meta"><span>' + Store.formatDateTime(item.fecha) + '</span></div><div class="list-actions">' + action + '</div></article>';
-    }).join('') + '</div>' : empty('No tiene notificaciones pendientes.');
-    return page('Pasos 4 y 8 · Notificaciones', 'Avisos de vacantes afines y acceso a la encuesta posterior a la colocación.', body);
+      var vacancy = item.vacancyId ? findVacancy(item.vacancyId) : null;
+      var vacancyLink = '';
+      if (vacancy && vacancy.publicada) {
+        vacancyLink = '<button type="button" class="primary-button small" data-action="go-vacancy" data-id="' + esc(vacancy.id) + '">Ir a ver vacante</button>';
+      } else if (item.tipo === 'vacante') {
+        vacancyLink = '<button type="button" class="primary-button small" data-action="go" data-view="vacantes">Ir a ver vacante</button>';
+      }
+      return '<article class="list-item notification' + (item.leida ? '' : ' unread') + '"><div class="list-main"><strong>' + esc(item.titulo) + '</strong><span>' + esc(item.mensaje) + '</span></div>' +
+        '<div class="list-meta"><span>' + Store.formatDateTime(item.fecha) + '</span></div><div class="list-actions">' + vacancyLink + action + '</div></article>';
+    }).join('') + '</div>' : empty(items.length ? 'No hay notificaciones con este filtro.' : 'No tiene notificaciones pendientes.');
+    return page('', '', filterBar + body);
   }
 
   function viewEncuesta() {
@@ -643,7 +678,12 @@
   function renderTabs() {
     if (!tabsEl) return;
     tabsEl.innerHTML = allowedViews().map(function (name) {
-      return '<button type="button" class="tab' + (name === App.view ? ' active' : '') + '" data-action="go" data-view="' + esc(name) + '">' + esc(C.TAB_LABELS[name] || name) + '</button>';
+      var badge = '';
+      if (name === 'notificaciones') {
+        var unread = unreadNotificationCount();
+        if (unread > 0) badge = '<span class="tab-badge" aria-label="' + unread + ' notificaciones no leídas">' + unread + '</span>';
+      }
+      return '<button type="button" class="tab' + (name === App.view ? ' active' : '') + '" data-action="go" data-view="' + esc(name) + '">' + esc(C.TAB_LABELS[name] || name) + badge + '</button>';
     }).join('');
   }
 
@@ -809,12 +849,12 @@
         applicant.situacionLaboral = 'Empleado';
         applicant.updatedAt = application.fechaContratacion;
         ensureSurvey(applicant);
-        Store.notify({ profileId: applicant.id, userId: applicant.userId }, '¡Felicitaciones!', 'Tu postulación a “' + vacancy.cargo + '” fue seleccionada. La empresa registró tu contratación.', 'colocacion');
+        Store.notify({ profileId: applicant.id, userId: applicant.userId, vacancyId: vacancy.id }, '¡Felicitaciones!', 'Tu postulación a “' + vacancy.cargo + '” fue seleccionada. La empresa registró tu contratación.', 'colocacion');
       }
     } else if (decision === 'no_contratar') {
       application.estado = 'no_seleccionado';
       if (applicant) {
-        Store.notify({ profileId: applicant.id, userId: applicant.userId }, 'Gracias por tu postulación', 'Gracias por tu interés en “' + vacancy.cargo + '”. En esta ocasión no continuarás en el proceso. Te deseamos mucho éxito en tu próxima postulación.', 'postulacion');
+        Store.notify({ profileId: applicant.id, userId: applicant.userId, vacancyId: vacancy.id }, 'Gracias por tu postulación', 'Gracias por tu interés en “' + vacancy.cargo + '”. En esta ocasión no continuarás en el proceso. Te deseamos mucho éxito en tu próxima postulación.', 'postulacion');
       }
       var hasHire = Store.state.applications.some(function (item) { return item.vacancyId === vacancy.id && item.estado === 'contratado'; });
       if (!hasHire) {
@@ -1000,7 +1040,7 @@
     vacancy.fechaCierre = Store.isoFromNow(14);
     Store.state.profiles.forEach(function (profile) {
       if (profile.activoEnBolsa !== false && profile.consentimiento && profile.consentimiento.aceptado && profile.programa === vacancy.programa) {
-        Store.notify({ profileId: profile.id, userId: profile.userId }, 'Difusión ampliada', 'La vacante “' + vacancy.cargo + '” amplió su difusión.', 'vacante');
+        Store.notify({ profileId: profile.id, userId: profile.userId, vacancyId: vacancy.id }, 'Difusión ampliada', 'La vacante “' + vacancy.cargo + '” amplió su difusión.', 'vacante');
       }
     });
     commit('Difusión ampliada y vacantes notificadas.');
@@ -1012,6 +1052,20 @@
     notification.leida = true;
     Store.save();
     render();
+  }
+
+  function openVacancy(id) {
+    App.vacancyProgram = '';
+    App.highlightVacancy = id || null;
+    go('vacantes');
+    if (id && viewEl) {
+      var node = viewEl.querySelector('[data-vacancy-id="' + id + '"]');
+      if (node) {
+        node.classList.add('highlight');
+        if (node.scrollIntoView) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+    App.highlightVacancy = null;
   }
 
   function exportCsv() {
@@ -1030,7 +1084,11 @@
     else if (action === 'panel-tab') {
       App.panelTab = target.dataset.panel === 'ranking' ? 'ranking' : 'postulaciones';
       render();
-    } else if (action === 'view-application') {
+    } else if (action === 'notification-filter') {
+      App.notificationFilter = target.dataset.filter || 'todo';
+      render();
+    } else if (action === 'go-vacancy') openVacancy(target.dataset.id || null);
+    else if (action === 'view-application') {
       App.selectedApplication = target.dataset.id;
       render();
     } else if (action === 'decide') decide(target.dataset.id, target.dataset.decision);

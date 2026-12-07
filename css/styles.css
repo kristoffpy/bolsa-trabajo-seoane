@@ -163,6 +163,23 @@ a {
   color: #fff;
 }
 
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #c62828;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
 .view {
   min-height: 60vh;
 }
@@ -384,6 +401,10 @@ a {
   transform: translateY(-1px);
 }
 
+.list-item.vacancy.highlight {
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.28), 0 10px 26px rgba(18, 59, 92, 0.15);
+}
+
 .vacancy-filter {
   display: flex;
   flex-wrap: wrap;
@@ -407,6 +428,28 @@ a {
   color: var(--muted);
   font-size: 0.88rem;
   font-weight: 600;
+}
+
+.list.notification-list {
+  gap: 16px;
+}
+
+.list-item.notification {
+  align-items: flex-start;
+  padding: 18px 20px;
+  border: 1px solid #d3dfeb;
+  border-left: 5px solid #b7c8da;
+  background: linear-gradient(135deg, #f9fbfd 0%, #eef5fb 100%);
+  box-shadow: 0 5px 16px rgba(18, 59, 92, 0.08);
+}
+
+.list-item.notification.unread {
+  border-left-color: var(--teal);
+  background: linear-gradient(135deg, #f5fbfa 0%, #eaf6f4 100%);
+}
+
+.list-item.notification .list-main span {
+  line-height: 1.45;
 }
 
 .list-main {
