@@ -366,6 +366,49 @@ a {
   background: #fff;
 }
 
+.list.vacancy-list {
+  gap: 18px;
+}
+
+.list-item.vacancy {
+  padding: 18px 20px;
+  border: 1px solid #cdd9e6;
+  border-left: 5px solid var(--teal);
+  background: linear-gradient(135deg, #f7fafc 0%, #edf4fb 100%);
+  box-shadow: 0 6px 18px rgba(18, 59, 92, 0.09);
+  transition: box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.list-item.vacancy:hover {
+  box-shadow: 0 10px 26px rgba(18, 59, 92, 0.15);
+  transform: translateY(-1px);
+}
+
+.vacancy-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.vacancy-filter .field {
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+
+.vacancy-count {
+  margin-left: auto;
+  padding-bottom: 9px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .list-main {
   display: flex;
   flex: 1 1 260px;
@@ -1117,6 +1160,15 @@ tbody tr:last-child td {
 
   .access-card {
     min-height: 180px;
+  }
+
+  .vacancy-filter .field {
+    max-width: none;
+  }
+
+  .vacancy-count {
+    margin-left: 0;
+    padding-bottom: 0;
   }
 }
 

@@ -40,7 +40,7 @@
     panel: 'Panel de empresa',
     efsrt: 'Módulo EFSRT',
     perfil: 'Mi Perfil',
-    vacantes: 'Paso 5 · Vacantes publicadas',
+    vacantes: 'Vacantes Publicadas',
     notificaciones: 'Pasos 4 y 8 · Notificaciones',
     encuesta: 'Paso 8 · Encuesta en línea',
     revision: 'Paso 3 · Revisión por excepción',
@@ -116,16 +116,11 @@
     { id: 'emp-06', ruc: '20999999999', razonSocial: 'Importadora Química del Sur S.A.C.', rubro: 'química', direccion: 'Av. Separadora Industrial 1210', distrito: 'Ate', contactoNombre: 'Néstor Campos', email: 'contacto@iquimicasur.com', telefono: '955667788', status: 'observada', reason: 'El dígito verificador del RUC no es válido (módulo 11).' }
   ];
 
-  var VACANCY_DATA = [
-    { id: 'vac-01', companyId: 'emp-01', cargo: 'Desarrollador Junior de Sistemas', tipo: 'empleo', programa: 'desarrollo-sistemas', competencias: ['JavaScript', 'SQL', 'Git'], turno: 'Mañana', condiciones: 'Contrato a plazo fijo, modalidad híbrida', distrito: 'San Juan de Lurigancho', salario: 'S/ 2,800', publishedDaysAgo: 22, closeDaysAhead: -4, estado: 'cerrada', publicada: false, verificado: true },
-    { id: 'vac-02', companyId: 'emp-02', cargo: 'Técnico de Enfermería – Hospitalización', tipo: 'empleo', programa: 'enfermeria-tecnica', competencias: ['atención al paciente', 'signos vitales', 'curas'], turno: 'Noche', condiciones: 'Contrato indefinido, turno rotativo', distrito: 'San Juan de Lurigancho', salario: 'S/ 2,450', publishedDaysAgo: 12, closeDaysAhead: 18, estado: 'publicada', publicada: true, verificado: true },
-    { id: 'vac-03', companyId: 'emp-03', cargo: 'Diagnóstico Automotriz en Convenio EFSRT', tipo: 'EFSRT', programa: 'mecatronica-automotriz', competencias: ['diagnóstico de motores', 'electrónica'], turno: 'Mañana', condiciones: 'Prácticas de 480 horas con tutor asignado', distrito: 'San Juan de Lurigancho', salario: 'Beca de transporte', publishedDaysAgo: 9, closeDaysAhead: 25, estado: 'publicada', publicada: true, verificado: true },
-    { id: 'vac-04', companyId: 'emp-04', cargo: 'Técnico de Mantenimiento Industrial', tipo: 'empleo', programa: 'mecanica-produccion', competencias: ['mantenimiento industrial', 'lectura de planos'], turno: 'Tarde', condiciones: 'Contrato temporal, movilidad incluida', distrito: 'San Juan de Lurigancho', salario: 'S/ 2,600', publishedDaysAgo: 15, closeDaysAhead: 12, estado: 'publicada', publicada: true, verificado: true },
-    { id: 'vac-05', companyId: 'emp-01', cargo: 'Analista de Laboratorio Químico', tipo: 'empleo', programa: 'quimica-industrial', competencias: ['análisis de laboratorio', 'control de calidad'], turno: 'Mañana', condiciones: 'Contrato indefinido', distrito: 'Ate', salario: 'S/ 2,900', publishedDaysAgo: 20, closeDaysAhead: 6, estado: 'publicada', publicada: true, verificado: true, diffusionCount: 1 },
-    { id: 'vac-06', companyId: 'emp-05', cargo: 'Técnico Electricista de Mantenimiento', tipo: 'empleo', programa: 'electricidad-industrial', competencias: ['instalaciones eléctricas', 'PLC'], turno: 'Mañana', condiciones: 'Contrato a plazo fijo', distrito: 'San Juan de Lurigancho', salario: 'S/ 2,500', publishedDaysAgo: 4, closeDaysAhead: 22, estado: 'en_revision', publicada: false, verificado: false },
-    { id: 'vac-07', companyId: 'emp-06', cargo: 'Asistente de Control de Calidad', tipo: 'empleo', programa: 'quimica-industrial', competencias: ['control de calidad', 'titulación'], turno: 'Tarde', condiciones: 'Contrato a plazo fijo', distrito: 'Ate', salario: 'S/ 2,300', publishedDaysAgo: 2, closeDaysAhead: 26, estado: 'en_revision', publicada: false, verificado: false },
-    { id: 'vac-08', companyId: 'emp-01', cargo: 'Soporte Técnico y Base de Datos', tipo: 'empleo', programa: 'desarrollo-sistemas', competencias: ['SQL', 'soporte técnico', 'Git'], turno: 'Tarde', condiciones: 'Contrato a plazo fijo, modalidad presencial', distrito: 'San Juan de Lurigancho', salario: 'S/ 2,200', publishedDaysAgo: 6, closeDaysAhead: 16, estado: 'publicada', publicada: true, verificado: true }
-  ];
+  var VACANCY_DATA = [];
+  var SEED_VACANCY_IDS = {
+    'vac-01': true, 'vac-02': true, 'vac-03': true, 'vac-04': true,
+    'vac-05': true, 'vac-06': true, 'vac-07': true, 'vac-08': true
+  };
 
   function uid(prefix) {
     var random = global.crypto && global.crypto.randomUUID
@@ -421,7 +416,16 @@
         try {
           var parsed = JSON.parse(raw);
           if (parsed && parsed.version === 2 && Array.isArray(parsed.profiles) && Array.isArray(parsed.vacancies)) {
+            var removedSeedVacancies = false;
+            parsed.vacancies = parsed.vacancies.filter(function (vacancy) {
+              if (SEED_VACANCY_IDS[vacancy.id]) {
+                removedSeedVacancies = true;
+                return false;
+              }
+              return true;
+            });
             memoryState = parsed;
+            if (removedSeedVacancies) Store.save();
             return memoryState;
           }
         } catch (error) {

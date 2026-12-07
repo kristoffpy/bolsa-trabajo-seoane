@@ -13,6 +13,7 @@
     role: '',
     loginRole: null,
     rankingVacancy: null,
+    vacancyProgram: '',
     panelTab: 'postulaciones',
     selectedApplication: null,
     validation: null
@@ -486,8 +487,19 @@
 
   function viewVacantes() {
     var profile = currentProfile() || {};
-    var vacancies = Store.state.vacancies.filter(function (vacancy) { return vacancy.publicada; });
-    var body = vacancies.length ? '<div class="list">' + vacancies.map(function (vacancy) {
+    var programOptions = [{ value: '', label: 'Todas las carreras' }].concat((C.PROGRAMS || []).map(function (program) {
+      return { value: program.id, label: program.name };
+    }));
+    var selectedProgram = App.vacancyProgram || '';
+    var published = Store.state.vacancies.filter(function (vacancy) { return vacancy.publicada; });
+    var vacancies = published.filter(function (vacancy) {
+      return !selectedProgram || vacancy.programa === selectedProgram;
+    });
+    var filterBar = '<div class="vacancy-filter">' +
+      field('Carrera / programa', selectInput('vacancyProgram', programOptions, selectedProgram, 'data-action="filter-vacancies"')) +
+      '<span class="vacancy-count">' + vacancies.length + (vacancies.length === 1 ? ' vacante' : ' vacantes') + '</span>' +
+      '</div>';
+    var body = vacancies.length ? '<div class="list vacancy-list">' + vacancies.map(function (vacancy) {
       var match = Matching.calculateMatch(profile, vacancy, C.MATCH_WEIGHTS);
       var applied = Store.state.applications.some(function (app) { return app.vacancyId === vacancy.id && app.profileId === profile.id; });
       var company = findCompany(vacancy.companyId) || {};
@@ -501,9 +513,8 @@
         '<span>' + esc(vacancy.tipo) + ' · ' + esc(vacancy.turno || '') + ' · ' + esc(vacancy.salario || '') + '</span></div>' +
         '<div class="list-meta">' + scoreBar(match.score) + '<span>Cierre ' + Store.formatDate(vacancy.fechaCierre) + '</span></div>' +
         '<div class="list-actions">' + action + '</div></article>';
-    }).join('') + '</div>' : empty('No hay vacantes publicadas en este momento.');
-    return page('Paso 5 · Listado de vacantes publicadas', 'Postule usando su perfil único; la compatibilidad se calcula automáticamente.'
-, body);
+    }).join('') + '</div>' : empty(published.length ? 'No hay vacantes publicadas para la carrera seleccionada.' : 'No hay vacantes publicadas en este momento.');
+    return page('', '', filterBar + body);
   }
 
   function viewNotificaciones() {
@@ -1061,9 +1072,14 @@
 
   function handleChange(event) {
     var target = event.target && event.target.closest ? event.target.closest('[data-action]') : null;
-    if (!target || target.dataset.action !== 'select-ranking') return;
-    App.rankingVacancy = target.value;
-    render();
+    if (!target) return;
+    if (target.dataset.action === 'select-ranking') {
+      App.rankingVacancy = target.value;
+      render();
+    } else if (target.dataset.action === 'filter-vacancies') {
+      App.vacancyProgram = target.value;
+      render();
+    }
   }
 
   function init() {
