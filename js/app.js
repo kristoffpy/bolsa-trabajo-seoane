@@ -463,24 +463,25 @@
     var profile = currentProfile() || {};
     var availability = profile.disponibilidad || [];
     var consent = profile.consentimiento || {};
+    var districtOptions = [{ value: '', label: 'Seleccione un distrito' }].concat((C.DISTRITOS_LIMA || []).map(function (d) { return { value: d, label: d }; }));
     var form = '<form class="form" data-form="update-profile"><div class="form-grid">' +
       field('Nombres', textInput('nombres', profile.nombres || '', 'text', 'required')) +
       field('Apellidos', textInput('apellidos', profile.apellidos || '', 'text', 'required')) +
       field('DNI', textInput('dni', profile.dni || '', 'text', 'inputmode="numeric" maxlength="8" required')) +
       field('Correo', textInput('email', profile.email || '', 'email', 'required')) +
-      field('Teléfono', textInput('telefono', profile.telefono || '', 'tel')) +
-      field('Dirección', textInput('direccion', profile.direccion || '', 'text')) +
-      field('Distrito', textInput('distrito', profile.distrito || '', 'text', 'required')) +
+      field('Tel?fono', textInput('telefono', profile.telefono || '', 'tel', 'inputmode="numeric" maxlength="9" pattern="[0-9]{9}" data-digits="9" placeholder="9 d?gitos"')) +
+      field('Direcci?n', textInput('direccion', profile.direccion || '', 'text')) +
+      field('Distrito', selectInput('distrito', districtOptions, profile.distrito || '', 'required')) +
       field('Programa', selectInput('programa', C.PROGRAMS.map(function (item) { return { value: item.id, label: item.name }; }), profile.programa)) +
-      field('Año de egreso', textInput('anioEgreso', profile.anioEgreso || '', 'number', 'min="2000" max="2030"')) +
+      field('A?o de egreso', textInput('anioEgreso', profile.anioEgreso || '', 'number', 'min="2000" max="2030"')) +
       field('Competencias (separadas por coma)', textInput('competencias', (profile.competencias || []).join(', '), 'text')) +
-      field('Situación laboral', selectInput('situacionLaboral', C.SITUACIONES, profile.situacionLaboral)) +
+      field('Situaci?n laboral', selectInput('situacionLaboral', C.SITUACIONES, profile.situacionLaboral)) +
       '<div class="field full"><span>Disponibilidad</span><div class="check-row">' +
       C.TURNOS.map(function (turno) { return checkInput('disponibilidad', turno, turno, availability.indexOf(turno) >= 0); }).join('') +
       '</div></div>' +
       '<div class="field full"><label class="check"><input type="checkbox" name="consentimiento" value="si"' + (consent.aceptado ? ' checked' : '') + '><span>Consentimiento para el tratamiento de datos personales (Ley 29733)</span></label></div>' +
-      '</div><div class="form-actions"><button type="submit" class="primary-button">Actualizar perfil único</button></div></form>';
-    return page('Paso 5 · Perfil en línea', 'Mantenga actualizado su perfil único para postular a las vacantes publicadas.', form);
+      '</div><div class="form-actions"><button type="submit" class="primary-button">Actualizar perfil ?nico</button></div></form>';
+    return page('', '', form);
   }
 
   function viewVacantes() {
@@ -865,6 +866,11 @@
     var dni = formValue(form, 'dni').trim();
     if (!/^\d{8}$/.test(dni)) {
       toast('El DNI debe tener 8 dígitos.', 'warn');
+      return;
+    }
+    var telefono = formValue(form, 'telefono').trim();
+    if (telefono && !/^\d{9}$/.test(telefono)) {
+      toast('El tel?fono debe tener exactamente 9 d?gitos num?ricos.', 'warn');
       return;
     }
     profile.nombres = formValue(form, 'nombres').trim();

@@ -39,7 +39,7 @@
     registro: 'Registrar vacante',
     panel: 'Panel de empresa',
     efsrt: 'Módulo EFSRT',
-    perfil: 'Paso 5 · Perfil único',
+    perfil: 'Mi Perfil',
     vacantes: 'Paso 5 · Vacantes publicadas',
     notificaciones: 'Pasos 4 y 8 · Notificaciones',
     encuesta: 'Paso 8 · Encuesta en línea',
