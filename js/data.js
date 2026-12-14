@@ -32,7 +32,7 @@
   var TABS = {
     empresa: ['registro', 'panel'],
     estudiante: ['efsrt', 'perfil', 'vacantes', 'notificaciones', 'encuesta'],
-    servicio: ['revision', 'difusion', 'tablero', 'conecta']
+    servicio: ['revision', 'tablero', 'conecta']
   };
 
   var TAB_LABELS = {

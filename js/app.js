@@ -604,24 +604,11 @@
         '<div class="list-actions"><button type="button" class="primary-button small" data-action="review" data-kind="vacancy" data-id="' + esc(vacancy.id) + '" data-decision="approve">Aprobar y publicar</button>' +
         '<button type="button" class="danger-button" data-action="review" data-kind="vacancy" data-id="' + esc(vacancy.id) + '" data-decision="reject">Rechazar</button></div></article>';
     }).join('') + '</div>' : empty('No hay vacantes observadas pendientes.');
-    return page('Paso 3 · Panel de revisión por excepción', 'Solo se muestran los casos observados o dudosos derivados por la validación automática.',
+    return page('Panel de revisión por excepción', '',
       section('Empresas observadas', companyBody) + section('Vacantes en revisión', vacancyBody));
   }
 
-  function viewDifusion() {
-    var vacancies = Store.state.vacancies.filter(function (vacancy) { return vacancy.publicada; });
-    var body = vacancies.length ? '<div class="list">' + vacancies.map(function (vacancy) {
-      var company = findCompany(vacancy.companyId) || {};
-      var compatible = compatibleCount(vacancy);
-      var action = compatible === 0
-        ? '<button type="button" class="primary-button small" data-action="amplify" data-id="' + esc(vacancy.id) + '">Ampliar difusión</button>'
-        : statusBadge('compatibles');
-      return '<article class="list-item"><div class="list-main"><strong>' + esc(vacancy.cargo) + '</strong><span>' + esc(company.razonSocial || '') + '</span></div>' +
-        '<div class="list-meta"><span>' + compatible + ' candidatos compatibles</span><span>Difusiones: ' + (vacancy.diffusionCount || 0) + '</span></div>' +
-        '<div class="list-actions">' + action + '</div></article>';
-    }).join('') + '</div>' : empty('No hay vacantes publicadas para difundir.');
-    return page('Pasos 4 y 6 · Difusión de vacantes publicadas', 'Si una vacante no tiene candidatos compatibles, puede ampliar su difusión.', body);
-  }
+
 
   function viewTablero() {
     var answered = Store.state.surveys.filter(function (survey) { return survey.estado === 'respondida' && survey.respuesta; });
@@ -648,7 +635,7 @@
           return '<tr><td>' + esc((profile.nombres || '') + ' ' + (profile.apellidos || '')) + '</td><td>' + esc(survey.respuesta.situacionOcupacional) + '</td><td>' + esc(survey.respuesta.puesto) + '</td><td>' + esc(survey.respuesta.pertinencia) + '/5</td><td>' + Store.formatDate(survey.respuesta.fecha) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : empty('Aún no hay encuestas respondidas.');
-    return page('Paso 8 · Tablero de resultados de encuestas', 'Resultados actualizados de las encuestas en línea aplicadas tras la colocación.',
+    return page('Resultados de encuestas', '',
       cards + section('Distribución por situación ocupacional', distribution) + section('Detalle de respuestas', table) +
       '<div class="page-actions"><button type="button" class="primary-button" data-action="go" data-view="conecta">Ir a Conecta MINEDU</button></div>');
   }
@@ -666,7 +653,7 @@
       preview.map(function (row) {
         return '<tr><td>' + esc(row.dni_egresado) + '</td><td>' + esc(row.nombres + ' ' + row.apellido_paterno + ' ' + row.apellido_materno) + '</td><td>' + esc(row.programa_estudios) + '</td><td>' + esc(row.situacion_ocupacional) + '</td><td>' + esc(row.tipo_registro) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
-    return page('Paso 8 · Reporte Conecta MINEDU', 'Generación y exportación del consolidado en formato Conecta MINEDU.',
+    return page('Conecta MINEDU', '',
       '<div class="notice ok"><strong>' + rows.length + ' registros disponibles</strong><span>' + generated + 'El consolidado incluye las respuestas de la encuesta de seguimiento y queda preparado para su carga en Conecta MINEDU.</span></div>' +
       section('Vista previa del consolidado', table) +
       '<div class="page-actions"><button type="button" class="primary-button" data-action="export-csv">Generar y exportar CSV</button></div>');
@@ -681,7 +668,6 @@
     notificaciones: viewNotificaciones,
     encuesta: viewEncuesta,
     revision: viewRevision,
-    difusion: viewDifusion,
     tablero: viewTablero,
     conecta: viewConecta
   };
@@ -1114,7 +1100,7 @@
       render();
     } else if (action === 'decide') decide(target.dataset.id, target.dataset.decision);
     else if (action === 'review') review(target.dataset.kind, target.dataset.id, target.dataset.decision);
-    else if (action === 'amplify') amplify(target.dataset.id);
+
     else if (action === 'apply') applyToVacancy(target.dataset.id);
     else if (action === 'mark-read') markRead(target.dataset.id);
     else if (action === 'export-csv') exportCsv();
