@@ -43,10 +43,9 @@
     vacantes: 'Vacantes Publicadas',
     notificaciones: 'Notificaciones',
     encuesta: 'Encuesta en Línea',
-    revision: 'Paso 3 · Revisión por excepción',
-    difusion: 'Pasos 4 y 6 · Difusión',
-    tablero: 'Paso 8 · Resultados de encuestas',
-    conecta: 'Paso 8 · Conecta MINEDU'
+    revision: 'Panel de revisión por excepción',
+    tablero: 'Resultados de encuestas',
+    conecta: 'Conecta MINEDU'
   };
 
   var TURNOS = ['Mañana', 'Tarde', 'Noche', 'Completo'];
@@ -384,7 +383,7 @@
       reports: { conecta: null },
       notifications: [
         { id: 'not-01', userId: 'usr-estudiante', titulo: 'Nueva vacante afín', mensaje: 'Se publicó “Soporte Técnico y Base de Datos” compatible con tu perfil.', fecha: isoFromNow(-6), leida: false, tipo: 'vacante' },
-        { id: 'not-02', userId: 'usr-estudiante', titulo: 'Encuesta pendiente', mensaje: 'Registramos tu colocación. Responde la encuesta en línea del paso 8.', fecha: isoFromNow(-5), leida: false, tipo: 'encuesta' },
+        { id: 'not-02', userId: 'usr-estudiante', titulo: 'Encuesta pendiente', mensaje: 'Registramos tu colocación. Responde la encuesta en línea.', fecha: isoFromNow(-5), leida: false, tipo: 'encuesta' },
         { id: 'not-03', userId: 'usr-empresa', titulo: 'Ranking disponible', mensaje: 'El sistema entregó candidatos compatibles para tus vacantes publicadas.', fecha: isoFromNow(-8), leida: false, tipo: 'ranking' },
         { id: 'not-04', userId: 'usr-servicio', titulo: 'Validación por excepción', mensaje: 'Hay empresas y vacantes observadas pendientes de revisión.', fecha: isoFromNow(-2), leida: false, tipo: 'revision' }
       ]
